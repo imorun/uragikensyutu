@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E6EDE4">
+<title>うさぎ位置トラッカー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11.1.14/swiper-bundle.min.css">
+<style>
+:root{
+  --field:#E6EDE4; --paper:#F7FAF5; --moss:#23402F; --moss-soft:#5B7565;
+  --nose:#FF4F7B; --sky:#BFD8E2; --line:#C9D6C7;
+  --font:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--field);color:var(--moss);font-family:var(--font);font-weight:500;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 48px}
+h1{font-size:1.6rem;margin:0 0 4px;font-weight:700;letter-spacing:.02em}
+.lead{margin:0 0 22px;color:var(--moss-soft)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:#16241C;border-radius:20px;overflow:hidden;aspect-ratio:16/9}
+[hidden]{display:none!important}
+.stage video,.stage img,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#CFE0D3;padding:24px}
+.empty b{display:block;font-size:1.1rem;margin-bottom:4px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button,select,.filebtn{font:inherit;font-weight:700;border:2px solid var(--moss);background:transparent;color:var(--moss);
+  padding:8px 16px;border-radius:999px;cursor:pointer}
+button.primary{background:var(--moss);color:var(--paper)}
+button:hover,.filebtn:hover{background:var(--moss);color:var(--paper)}
+button.primary:hover{background:#17301F}
+button:focus-visible,select:focus-visible,input:focus-visible,.filebtn:focus-within{outline:3px solid var(--nose);outline-offset:2px}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.filebtn{position:relative;display:inline-block}
+.settings{margin-top:16px;background:var(--paper);border-radius:16px;padding:16px 18px;display:grid;gap:14px;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.settings label{display:block;font-size:.9rem}
+.adj{grid-column:1/-1;margin:0;font-size:1rem}
+.adj small{display:block;font-weight:500;font-size:.85rem;color:var(--moss-soft)}
+.settings output{float:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--nose)}
+fieldset{border:0;margin:0;padding:0;grid-column:1/-1}
+legend{font-size:.9rem;padding:0;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0}
+.chip span{display:inline-block;padding:4px 14px;border-radius:999px;border:2px solid var(--line);font-size:.9rem;cursor:pointer}
+.chip input:checked+span{background:var(--moss);border-color:var(--moss);color:var(--paper)}
+.chip input:focus-visible+span{outline:3px solid var(--nose);outline-offset:2px}
+.side{background:var(--paper);border-radius:20px;padding:18px}
+.side h2{font-size:1rem;margin:0 0 10px}
+#map{width:100%;aspect-ratio:16/9;display:block;border-radius:12px;background:var(--sky)}
+.zone{font-size:1.5rem;font-weight:700;margin:14px 0 0}
+.zone small{display:block;font-size:.85rem;color:var(--moss-soft);font-weight:500}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0;font-variant-numeric:tabular-nums}
+dt{color:var(--moss-soft)}
+dd{margin:0;text-align:right}
+.status{margin-top:14px;font-size:.85rem;color:var(--moss-soft);min-height:1.4em}
+.flow{margin:16px 0 0}
+.step-card{background:var(--paper);border-radius:16px;padding:14px 18px;margin:0 2px}
+.flow:not(.has-swiper) .swiper-slide{margin-bottom:14px}
+.flow-nav{display:none;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.has-swiper .flow-nav{display:flex}
+.flow-nav button{padding:6px 16px}
+.is-off{opacity:.35;pointer-events:none}
+.dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.dot{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);background:transparent;color:var(--moss-soft);
+  border-radius:999px;padding:3px 12px 3px 4px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
+.dot .n{width:20px;height:20px;font-size:.75rem;background:var(--line);color:var(--moss)}
+.dot:hover{background:transparent;color:var(--moss)}
+.dot.done{border-color:var(--moss-soft);color:var(--moss)}
+.dot.done .n{background:var(--moss-soft);color:var(--paper)}
+.dot-active,.dot-active:hover{border-color:var(--moss);background:var(--moss);color:var(--paper)}
+.dot-active .n{background:var(--nose);color:#fff}
+.flow-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.flow-h h2{font-size:1rem;margin:0}
+.n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--moss);color:var(--paper);display:grid;place-items:center;font-size:.85rem;font-weight:700}
+.step-card .controls{margin-top:0}
+.hint{margin:8px 0 0;font-size:.85rem;color:var(--moss-soft);max-width:62ch}
+.how{text-align:left;max-width:420px}
+
+.how b{font-size:1.1rem;margin-bottom:10px}
+.how ol{margin:0;padding-left:1.4em}
+.how li{margin-bottom:6px}
+.help{margin-top:16px;background:var(--paper);border-radius:16px;padding:12px 18px;font-size:.9rem}
+.help summary{cursor:pointer;font-weight:700}
+.help summary:focus-visible{outline:3px solid var(--nose);outline-offset:4px}
+.help ul{margin:10px 0 2px;padding-left:1.2em;max-width:70ch}
+.help li{margin-bottom:6px}
+
+/* ===== スマホ向け ===== */
+html{-webkit-text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent}
+.wrap{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right));
+  padding-bottom:max(48px,calc(24px + env(safe-area-inset-bottom)))}
+.live-zone{display:none}
+/* 横向きのスマホ: 映像が画面からはみ出さないようにする */
+@media (max-height:520px) and (orientation:landscape){
+  .layout{grid-template-columns:minmax(0,1fr) 260px}
+  .stage{max-height:calc(100vh - 32px);margin-inline:auto}
+}
+@media (max-width:640px){
+  .wrap{padding-top:max(16px,env(safe-area-inset-top));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+  h1{font-size:1.35rem}
+  .lead{font-size:.9rem;margin-bottom:14px}
+  /* 並び順: 映像 → 結果 → 手順 → 調整 */
+  .layout{gap:12px}
+  .layout>div{display:contents}
+  .stage{order:1;border-radius:16px}
+  .side{order:2}
+  .flow{order:3;margin:0}
+  .settings{order:4;margin:0}
+  /* 映像が動いている間は、スクロールしても画面上部に残す */
+  .stage.live{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:5;box-shadow:0 6px 18px rgba(22,36,28,.28)}
+  .stage.live .live-zone{display:block;position:absolute;left:10px;bottom:10px;z-index:2;pointer-events:none;
+    background:rgba(22,36,28,.78);color:#fff;font-weight:700;font-size:.9rem;padding:4px 12px;border-radius:999px}
+  .live-zone:empty{display:none!important}
+  .empty{padding:12px}
+  .how b{font-size:.95rem;margin:0}
+  .how ol{display:none}
+  /* 結果: 左に地図、右に数値 */
+  .side{display:grid;grid-template-columns:42% minmax(0,1fr);grid-template-areas:"h h" "map zone" "map dl" "st st";gap:0 14px;padding:14px}
+  .side h2{grid-area:h}
+  #map{grid-area:map;align-self:start}
+  .zone{grid-area:zone;margin:0;font-size:1.15rem;line-height:1.35}
+  dl{grid-area:dl;margin:8px 0 0;font-size:.82rem;gap:2px 8px}
+  .status{grid-area:st;margin-top:10px}
+  /* 手順カード */
+  .step-card{padding:14px;margin:0}
+  .stage:not(.live){aspect-ratio:16/7}
+  .step-card .controls .filebtn{padding:8px 6px;white-space:nowrap;font-size:.95rem}
+  .step-card .controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .step-card .controls .primary{grid-column:1/-1}
+  .step-card .controls .filebtn{text-align:center}
+  button,select,.filebtn{min-height:44px;padding:8px 16px}
+  select{width:100%;font-size:16px}
+  .flow-nav{gap:6px}
+  .flow-nav button{min-height:44px;flex:none;white-space:nowrap}
+  .dot:not(.dot-active) .lb{display:none}
+  .dot:not(.dot-active){padding-right:4px;gap:0}
+  .dot{min-height:36px;padding:2px 10px 2px 4px}
+  /* 調整 */
+  .settings{grid-template-columns:1fr;padding:14px}
+  input[type=range]{height:32px}
+  .chip span{padding:8px 16px;min-height:40px;display:inline-flex;align-items:center}
+  .help{padding:12px 14px}
+  .help summary{min-height:36px;display:flex;align-items:center}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>うさぎ位置トラッカー</h1>
+  <p class="lead">カメラや動画の中のうさぎを見つけて、位置と動く先を表示します。</p>
+
+  <div class="layout">
+    <div>
+      <div class="stage" id="stage">
+        <video id="video" muted playsinline></video>
+        <img id="pic" alt="" hidden>
+        <canvas id="overlay" width="640" height="360"></canvas>
+        <div class="live-zone" id="liveZone"></div>
+        <div class="empty" id="empty"><div class="how"><b>3ステップで、うさぎの位置がわかります</b>
+          <ol><li>下の「映像を入れる」で、カメラか動画・画像を選ぶ</li><li>「探し方を選ぶ」は、迷ったらそのままでOK</li><li>右の欄に、うさぎの位置が出る</li></ol></div></div>
+      </div>
+
+      <section class="flow" id="flow" aria-label="操作手順">
+        <div class="swiper" id="stepSwiper">
+          <div class="swiper-wrapper">
+            <div class="swiper-slide"><div class="step-card">
+              <div class="flow-h"><span class="n">1</span><h2>映像を入れる</h2></div>
+              <div class="controls">
+                <button class="primary" id="camBtn">カメラを開始</button>
+                <label class="filebtn">動画・画像を選ぶ<input type="file" id="file" accept="video/*,image/*"></label>
+                <button id="stopBtn">停止</button>
+              </div>
+              <p class="hint">カメラは許可を求められます。映像を入れると、自動で次の手順へ進みます。</p>
+            </div></div>
+            <div class="swiper-slide"><div class="step-card">
+              <div class="flow-h"><span class="n">2</span><h2>探し方を選ぶ</h2></div>
+              <select id="mode" class="swiper-no-swiping" aria-label="探し方">
+                <option value="ai">AIで探す</option>
+                <option value="cls">うさぎ分類で探す</option>
+                <option value="motion">動きで探す</option>
+              </select>
+              <p class="hint" id="modeHint"></p>
+              <p class="hint">うさぎが見つかると、自動で次の手順へ進みます。</p>
+            </div></div>
+            <div class="swiper-slide"><div class="step-card">
+              <div class="flow-h"><span class="n">3</span><h2>右の欄で位置を見る</h2></div>
+              <p class="hint" style="margin-top:0">ピンクの枠がうさぎに付き、右の地図に場所が出ます。点線の先は、数秒後にいそうな場所です。見つからないときは下の「調整」を変えるか、前の手順に戻って探し方を変えてください。</p>
+            </div></div>
+          </div>
+        </div>
+        <div class="flow-nav">
+          <button type="button" id="prevStep">戻る</button>
+          <div class="dots" id="dots"></div>
+          <button type="button" id="nextStep" class="primary">次へ</button>
+        </div>
+      </section>
+
+      <div class="settings" role="group" aria-label="調整">
+        <h2 class="adj">調整<small>見つからないときや、予測を変えたいときに使います</small></h2>
+        <div>
+          <label for="score">見つけやすさ（しきい値） <output id="scoreOut">0.25</output></label>
+          <input type="range" id="score" min="0.05" max="0.9" step="0.05" value="0.25">
+          <p class="hint">下げるほど見つかりやすく、間違いも増えます。</p>
+        </div>
+        <div>
+          <label for="horizon">何秒先まで予測するか <output id="horizonOut">1.0秒</output></label>
+          <input type="range" id="horizon" min="0.5" max="3" step="0.5" value="1">
+          <p class="hint">動画・カメラで、動きが分かったときだけ点線が出ます。</p>
+        </div>
+        <fieldset>
+          <legend>「AIで探す」で、うさぎとして扱う分類（猫に見えることが多いです）</legend>
+          <div class="chips" id="chips"></div>
+        </fieldset>
+      </div>
+    </div>
+
+    <aside class="side" aria-live="polite">
+      <h2>うさぎの位置</h2>
+      <canvas id="map" width="480" height="270"></canvas>
+      <p class="zone" id="zone">見つかりません<small>映像を開始すると表示されます</small></p>
+      <dl>
+        <dt>横 (x)</dt><dd id="xOut">—</dd>
+        <dt>縦 (y)</dt><dd id="yOut">—</dd>
+        <dt>ピクセル</dt><dd id="pxOut">—</dd>
+        <dt>速さ</dt><dd id="spOut">—</dd>
+        <dt>確からしさ</dt><dd id="scOut">—</dd>
+      </dl>
+      <div class="status" id="status">待機中</div>
+    </aside>
+  </div>
+
+  <details class="help"><summary>うまくいかないとき</summary>
+    <ul>
+      <li><b>カメラが開かない</b>: https か localhost で開き、ブラウザのカメラ許可を確認してください。</li>
+      <li><b>「モデルを読み込めません」と出る</b>: インターネットに接続してください。最初の1回だけ読み込みます。</li>
+      <li><b>うさぎが見つからない</b>: 「見つけやすさ」を下げます。「AIで探す」なら、右下の分類（猫・犬・ぬいぐるみなど）を増やすと拾えることがあります。</li>
+      <li><b>柵で隠れてしまう</b>: ②で「動きで探す」にします（動画・カメラ用）。</li>
+      <li><b>写真で「動きで探す」が反応しない</b>: 動きがない写真では使えません。「AIで探す」か「うさぎ分類で探す」にしてください。</li>
+    </ul></details>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/swiper@11.1.14/swiper-bundle.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const video = $('video'), pic = $('pic'), ov = $('overlay'), ctx = ov.getContext('2d');
+const mapCv = $('map'), mctx = mapCv.getContext('2d');
+const NOSE = '#FF4F7B', MOSS = '#23402F';
+
+// ---- 分類チップ ----
+const CLASSES = [['cat','猫'],['dog','犬'],['teddy bear','ぬいぐるみ'],['sheep','羊'],['bird','鳥']];
+$('chips').innerHTML = CLASSES.map(([k,l],i) =>
+  `<label class="chip"><input type="checkbox" value="${k}" ${i<3?'checked':''}><span>${l}</span></label>`).join('');
+const allowed = () => [...document.querySelectorAll('#chips input:checked')].map(i => i.value);
+
+// ---- 状態 ----
+let stepSwiper = null, advanced = false;
+let src = video; // 現在の入力（video または img）
+const dims = () => src === video ? [video.videoWidth, video.videoHeight] : [pic.naturalWidth, pic.naturalHeight];
+const ready = () => src === video ? video.readyState >= 2 : pic.complete && pic.naturalWidth > 0;
+let model = null, running = false, busy = false, lastRun = 0;
+let trail = [], lost = 0, last = null;
+const small = document.createElement('canvas'); small.width = 160; small.height = 90;
+const sctx = small.getContext('2d', { willReadFrequently: true });
+let prevGray = null;
+
+const HINTS = {
+  ai: 'うさぎが猫・犬・ぬいぐるみなどに見えることを手がかりにします。速く、動画にも使えます。',
+  cls: 'うさぎそのものの特徴で探します。1回に数秒かかるので、写真向けです。',
+  motion: '動いた部分を囲みます。柵越しの動画やカメラ向けで、写真では使えません。'
+};
+const updateHint = () => $('modeHint').textContent = HINTS[$('mode').value];
+const setStatus = t => $('status').textContent = t;
+$('score').oninput = e => $('scoreOut').textContent = (+e.target.value).toFixed(2);
+$('horizon').oninput = e => $('horizonOut').textContent = (+e.target.value).toFixed(1) + '秒';
+$('mode').addEventListener('change', updateHint);
+updateHint();
+$('mode').onchange = () => { trail = []; last = null; prevGray = null; };
+
+// ---- 入力 ----
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: 1280, height: 720 }, audio: false });
+    src = video; pic.hidden = true; video.hidden = false;
+    video.srcObject = stream; video.removeAttribute('src'); video.loop = false;
+    await video.play(); begin();
+  } catch (e) {
+    setStatus('カメラを開けません。ブラウザのカメラ許可と、https または localhost での表示を確認してください。');
+  }
+}
+$('camBtn').onclick = startCamera;
+$('file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (video.srcObject) { video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+  if (f.type.startsWith('image/')) {
+    $('mode').value = 'ai'; userRect = null;
+    video.pause(); video.hidden = true; pic.hidden = false; src = pic;
+    pic.src = URL.createObjectURL(f);
+    try { await pic.decode(); } catch (e) { setStatus('画像を読み込めません'); return; }
+    begin(); return;
+  }
+  src = video; pic.hidden = true; video.hidden = false;
+  video.src = URL.createObjectURL(f); video.loop = true;
+  await video.play(); begin();
+};
+$('stopBtn').onclick = () => {
+  running = false;
+  if (video.srcObject) { video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+  video.pause(); $('empty').style.display = ''; $('stage').classList.remove('live'); $('liveZone').textContent = ''; setStatus('停止しました'); goStep(0);
+};
+
+async function begin() {
+  advanced = false; goStep(1);
+  $('stage').classList.add('live');
+  $('empty').style.display = 'none';
+  trail = []; last = null; prevGray = null; lost = 0;
+  if (!model) {
+    setStatus('AIモデルを読み込み中…');
+    try { model = await cocoSsd.load({ base: 'lite_mobilenet_v2' }); }
+    catch (e) { setStatus('モデルを読み込めません。インターネット接続を確認してください。動き検出は使えます。'); }
+  }
+  if (src === pic) { running = false; await analyze(); return; }
+  if (!running) { running = true; requestAnimationFrame(loop); }
+  setStatus('追跡中');
+}
+
+// 画像用: 1回だけ検出する（設定を変えたときも再実行）
+async function analyze() {
+  if (!model && $('mode').value === 'ai') { setStatus('AIモデルを読み込めていません。インターネット接続を確認してください。'); return; }
+  setStatus('検出中…');
+  while (busy) await new Promise(r => setTimeout(r, 30));
+  trail = []; last = null; lost = 0; pred = null;
+  await step(performance.now());
+  if (!last && $('mode').value === 'ai') {
+    setStatus('COCOでは見つかりません。うさぎ分類で探しています…');
+    $('mode').value = 'cls';
+    await step(performance.now());
+  }
+  if (!last && src === pic && !['motion', 'cut'].includes($('mode').value)) {
+    setStatus('GrabCutで切り出しています…');
+    $('mode').value = 'cut';
+    await step(performance.now());
+  }
+  if (last) setStatus(`検出しました（${last.label}${last.score == null ? '' : ' ' + Math.round(last.score * 100) + '%'}）`);
+}
+const reanalyze = () => { if (src === pic && pic.src && !pic.hidden) analyze(); };
+['score', 'mode'].forEach(id => $(id).addEventListener('change', reanalyze));
+$('chips').addEventListener('change', reanalyze);
+
+// ---- メインループ ----
+function loop(now) {
+  if (!running) return;
+  if (!busy && now - lastRun > ($('mode').value === 'cls' ? 1500 : 90) && ready()) { lastRun = now; step(now); }
+  requestAnimationFrame(loop);
+}
+
+async function step(now) {
+  busy = true;
+  try {
+    const [vw, vh] = dims();
+    if (ov.width !== vw || ov.height !== vh) { ov.width = vw; ov.height = vh; }
+    let det = null;
+    updateHint();
+    const md = $('mode').value;
+    note = '';
+    if (md === 'cut' || (src === pic && userRect && md !== 'motion')) det = await detectCut(vw, vh);
+    else if (md === 'ai') det = await detectAI(vw, vh);
+    else if (md === 'cls') det = await detectCls(vw, vh);
+    else det = detectMotion(vw, vh);
+    update(det, now, vw, vh);
+    draw(vw, vh);
+    drawMap();
+  } catch (e) { console.error(e); setStatus('エラー: ' + e.message); }
+  finally { busy = false; }
+}
+
+// ---- AI検出 ----
+async function detectAI(vw, vh) {
+  if (!model) return null;
+  const ok = allowed();
+  const preds = await model.detect(src, 10, +$('score').value);
+  allPreds = preds;
+  const hit = preds.filter(p => ok.includes(p.class)).sort((a, b) => b.score - a.score)[0];
+  if (!hit) return null;
+  const [x, y, w, h] = hit.bbox;
+  return { x, y, w, h, score: hit.score, label: hit.class };
+}
+
+// ---- うさぎ分類で探す（MobileNet + 切り出し窓） ----
+// ImageNetには wood rabbit / hare / Angora があるので、画像を窓で切って各窓の「うさぎらしさ」を測る
+let mnet = null;
+const RABBIT = /rabbit|hare|angora/i;
+async function detectCls(vw, vh) {
+  if (!mnet) {
+    setStatus('分類モデルを読み込み中…');
+    try { mnet = await mobilenet.load({ version: 1, alpha: 1.0 }); }
+    catch (e) { note = '分類モデルを読み込めません。インターネット接続を確認してください。'; return null; }
+  }
+  const cut = document.createElement('canvas'); cut.width = cut.height = 224;
+  const cx = cut.getContext('2d');
+  const m = Math.min(vw, vh), res = [];
+  for (const k of [1, .7, .5]) {
+    const sz = m * k, st = sz / 2;
+    for (let y = 0; y + sz <= vh + 1; y += st)
+      for (let x = 0; x + sz <= vw + 1; x += st) {
+        cx.drawImage(src, x, y, sz, sz, 0, 0, 224, 224);
+        const top = await mnet.classify(cut, 10);
+        const sc = top.filter(t => RABBIT.test(t.className)).reduce((a, t) => a + t.probability, 0);
+        res.push({ x, y, sz, sc });
+      }
+  }
+  const best = Math.max(...res.map(r => r.sc));
+  if (best < Math.max(0.05, +$('score').value * 0.4)) {
+    note = `うさぎらしさの最大値は ${Math.round(best * 100)}% でした。しきい値を下げてください`;
+    return null;
+  }
+  const sel = res.filter(r => r.sc >= best * 0.6);
+  const W = sel.reduce((a, r) => a + r.sc, 0);
+  const avg = f => sel.reduce((a, r) => a + f(r) * r.sc, 0) / W;
+  const x0 = avg(r => r.x), y0 = avg(r => r.y), x1 = avg(r => r.x + r.sz), y1 = avg(r => r.y + r.sz);
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, score: Math.min(1, best), label: 'うさぎ' };
+}
+
+// ---- GrabCut（OpenCV.js、静止画向け） ----
+let cvLoading = null, userRect = null, dragRect = null;
+function loadCV() {
+  if (cvLoading) return cvLoading;
+  cvLoading = new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://docs.opencv.org/4.x/opencv.js'; sc.async = true;
+    sc.onerror = () => { cvLoading = null; rej(new Error('OpenCV.jsを読み込めません。インターネット接続を確認してください')); };
+    sc.onload = async () => {
+      try {
+        if (window.cv && typeof window.cv.then === 'function') window.cv = await window.cv;
+        if (window.cv && window.cv.Mat) res();
+        else window.cv.onRuntimeInitialized = () => res();
+      } catch (e) { rej(e); }
+    };
+    document.head.appendChild(sc);
+  });
+  return cvLoading;
+}
+async function detectCut(vw, vh) {
+  setStatus('GrabCutで切り出し中…（初回はOpenCV.jsの読み込みに時間がかかります）');
+  await loadCV();
+  const W = 320, H = Math.round(W * vh / vw);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(src, 0, 0, W, H);
+  // 初期の四角: ドラッグ指定があればそれ、なければ画面の90%
+  let rx = W * .05, ry = H * .05, rw = W * .9, rh = H * .9;
+  if (userRect) { rx = userRect.x * W / vw; ry = userRect.y * H / vh; rw = userRect.w * W / vw; rh = userRect.h * H / vh; }
+  rx = Math.max(1, Math.floor(rx)); ry = Math.max(1, Math.floor(ry));
+  rw = Math.min(W - rx - 1, Math.floor(rw)); rh = Math.min(H - ry - 1, Math.floor(rh));
+  const rgba = cv.matFromImageData(cx.getImageData(0, 0, W, H));
+  const rgb = new cv.Mat(), mask = new cv.Mat(), bgd = new cv.Mat(), fgd = new cv.Mat();
+  try {
+    cv.cvtColor(rgba, rgb, cv.COLOR_RGBA2RGB);
+    cv.grabCut(rgb, mask, new cv.Rect(rx, ry, rw, rh), bgd, fgd, 4, cv.GC_INIT_WITH_RECT);
+    const colN = new Uint32Array(W), rowN = new Uint32Array(H); let total = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const v = mask.data[y * W + x];
+      if (v === 1 || v === 3) { colN[x]++; rowN[y]++; total++; }
+    }
+    if (total < W * H * 0.01) return null;
+    // 1%〜99%の範囲を使い、ちぎれた小さな破片（わらなど）に引っ張られないようにする
+    const pct = (arr, f) => { let a = 0; const t = total * f; for (let i = 0; i < arr.length; i++) { a += arr[i]; if (a >= t) return i; } return arr.length - 1; };
+    const x0 = pct(colN, .01), x1 = pct(colN, .99), y0 = pct(rowN, .01), y1 = pct(rowN, .99);
+    return { x: x0 * vw / W, y: y0 * vh / H, w: (x1 - x0) * vw / W, h: (y1 - y0) * vh / H, score: null, label: 'うさぎ（推定）' };
+  } finally { [rgba, rgb, mask, bgd, fgd].forEach(m => m.delete()); }
+}
+// 画像上をドラッグして、うさぎの範囲を教える
+const toVideo = e => {
+  const b = ov.getBoundingClientRect(), k = Math.min(b.width / ov.width, b.height / ov.height);
+  return { x: (e.clientX - b.left - (b.width - ov.width * k) / 2) / k, y: (e.clientY - b.top - (b.height - ov.height * k) / 2) / k };
+};
+let dragFrom = null;
+ov.addEventListener('pointerdown', e => { if (src !== pic || pic.hidden) return; dragFrom = toVideo(e); ov.setPointerCapture(e.pointerId); });
+ov.addEventListener('pointermove', e => {
+  if (!dragFrom) return; const q = toVideo(e);
+  dragRect = { x: Math.min(dragFrom.x, q.x), y: Math.min(dragFrom.y, q.y), w: Math.abs(q.x - dragFrom.x), h: Math.abs(q.y - dragFrom.y) };
+  draw(ov.width, ov.height);
+});
+ov.addEventListener('pointerup', () => {
+  if (!dragFrom) return; dragFrom = null;
+  if (dragRect && dragRect.w > 30 && dragRect.h > 30) { userRect = dragRect; analyze(); }
+  dragRect = null;
+});
+ov.addEventListener('dblclick', () => { if (src === pic) { userRect = null; analyze(); } });
+
+// ---- 動き検出（フレーム差分） ----
+function detectMotion(vw, vh) {
+  sctx.drawImage(src, 0, 0, 160, 90);
+  const d = sctx.getImageData(0, 0, 160, 90).data;
+  const gray = new Uint8Array(160 * 90);
+  for (let i = 0; i < gray.length; i++) gray[i] = (d[i*4] * 0.3 + d[i*4+1] * 0.59 + d[i*4+2] * 0.11);
+  const p = prevGray; prevGray = gray;
+  if (!p) return null;
+  const th = 12 + (1 - +$('score').value) * 30;
+  const xs = [], ys = [];
+  for (let y = 0; y < 90; y++) for (let x = 0; x < 160; x++)
+    if (Math.abs(gray[y*160+x] - p[y*160+x]) > th) { xs.push(x); ys.push(y); }
+  if (xs.length < 14) return null;
+  xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
+  const n = xs.length, q = f => Math.min(n - 1, Math.floor(n * f));
+  const sx = vw / 160, sy = vh / 90;
+  let x0 = xs[q(.05)] * sx, x1 = xs[q(.95)] * sx, y0 = ys[q(.05)] * sy, y1 = ys[q(.95)] * sy;
+  if (last && last.mode === 'motion') { // 滑らかにする
+    x0 = last.x * .5 + x0 * .5; y0 = last.y * .5 + y0 * .5;
+    x1 = (last.x + last.w) * .5 + x1 * .5; y1 = (last.y + last.h) * .5 + y1 * .5;
+  }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, score: Math.min(1, n / 400), label: '動き', mode: 'motion' };
+}
+
+// ---- 位置の更新と予測 ----
+let pred = null, speed = 0, allPreds = [], note = '';
+function update(det, now, vw, vh) {
+  pred = null;
+  if (det) {
+    lost = 0; last = det;
+    if (!advanced) { advanced = true; setTimeout(() => goStep(2), 900); }
+    trail.push({ t: now, cx: (det.x + det.w / 2) / vw, cy: (det.y + det.h / 2) / vh });
+    if (trail.length > 60) trail.shift();
+    const recent = trail.filter(p => now - p.t < 900);
+    if (recent.length >= 3) {
+      const a = recent[0], b = recent[recent.length - 1], dt = (b.t - a.t) / 1000;
+      if (dt > 0.15) {
+        const vx = (b.cx - a.cx) / dt, vy = (b.cy - a.cy) / dt, h = +$('horizon').value;
+        speed = Math.hypot(vx, vy);
+        pred = { cx: Math.max(0, Math.min(1, b.cx + vx * h)), cy: Math.max(0, Math.min(1, b.cy + vy * h)) };
+      }
+    }
+    const cx = trail[trail.length - 1].cx, cy = trail[trail.length - 1].cy;
+    $('xOut').textContent = cx.toFixed(3);
+    $('yOut').textContent = cy.toFixed(3);
+    $('pxOut').textContent = `${Math.round(cx * vw)}, ${Math.round(cy * vh)}`;
+    $('spOut').textContent = (speed * 100).toFixed(0) + ' %/秒';
+    $('scOut').textContent = det.score == null ? '推定' : Math.round(det.score * 100) + ' %';
+    const col = cx < 1/3 ? '左' : cx < 2/3 ? '中央' : '右';
+    const row = cy < 1/3 ? '上' : cy < 2/3 ? '真ん中' : '下';
+    $('zone').innerHTML = `${row}・${col}<small>${det.label} を検出</small>`;
+    $('liveZone').textContent = `${row}・${col}`;
+    setStatus('追跡中');
+  } else {
+    lost++;
+    if (lost > 25) { last = null; trail = []; speed = 0; }
+    if (lost > 3 || src === pic) {
+      $('zone').innerHTML = '見つかりません<small>しきい値を下げるか、分類を増やしてみてください</small>';
+      $('liveZone').textContent = '見つかりません';
+      ['xOut','yOut','pxOut','spOut','scOut'].forEach(i => $(i).textContent = '—');
+      const others = allPreds.map(p => `${p.class} ${Math.round(p.score * 100)}%`).join('、');
+      setStatus(note ? note : $('mode').value !== 'motion'
+        ? (others ? `対象外の候補: ${others}（チップで分類を追加すると拾えます）` : 'しきい値以上の物体が見つかりませんでした。しきい値を下げてください')
+        : '動きが見つかりません');
+    }
+  }
+}
+
+// ---- 映像への描画 ----
+function draw(vw, vh) {
+  ctx.clearRect(0, 0, vw, vh);
+  const s = vw / 640;
+  ctx.lineJoin = ctx.lineCap = 'round';
+  // 軌跡
+  for (let i = 1; i < trail.length; i++) {
+    ctx.strokeStyle = `rgba(255,79,123,${i / trail.length * 0.8})`;
+    ctx.lineWidth = 3 * s;
+    ctx.beginPath();
+    ctx.moveTo(trail[i-1].cx * vw, trail[i-1].cy * vh);
+    ctx.lineTo(trail[i].cx * vw, trail[i].cy * vh);
+    ctx.stroke();
+  }
+  if (dragRect) { ctx.setLineDash([10 * s, 8 * s]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * s; ctx.strokeRect(dragRect.x, dragRect.y, dragRect.w, dragRect.h); ctx.setLineDash([]); }
+  if (lost > 3 || !last) return;
+  // 枠（四隅だけ描く）
+  const { x, y, w, h } = last, c = Math.min(w, h) * 0.28 + 6 * s;
+  ctx.strokeStyle = NOSE; ctx.lineWidth = 4 * s;
+  [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(([px,py,dx,dy]) => {
+    ctx.beginPath(); ctx.moveTo(px + dx*c, py); ctx.lineTo(px, py); ctx.lineTo(px, py + dy*c); ctx.stroke();
+  });
+  // 中心点
+  const cx = x + w / 2, cy = y + h / 2;
+  ctx.fillStyle = NOSE; ctx.beginPath(); ctx.arc(cx, cy, 5 * s, 0, 7); ctx.fill();
+  // 予測
+  if (pred) {
+    const px = pred.cx * vw, py = pred.cy * vh;
+    ctx.setLineDash([8 * s, 8 * s]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * s;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = NOSE; ctx.lineWidth = 3 * s;
+    ctx.beginPath(); ctx.arc(px, py, 12 * s, 0, 7); ctx.stroke();
+  }
+  // ラベル
+  ctx.font = `700 ${14 * s}px sans-serif`;
+  const t = last.score == null ? last.label : `${last.label} ${Math.round(last.score * 100)}%`, tw = ctx.measureText(t).width + 14 * s;
+  ctx.fillStyle = NOSE; ctx.fillRect(x, Math.max(0, y - 24 * s), tw, 22 * s);
+  ctx.fillStyle = '#fff'; ctx.fillText(t, x + 7 * s, Math.max(0, y - 24 * s) + 16 * s);
+}
+
+// ---- ミニマップ（うさぎのいる場所を上から見た図） ----
+function rabbit(x, y, k, alpha = 1) {
+  mctx.save(); mctx.globalAlpha = alpha; mctx.fillStyle = NOSE;
+  mctx.beginPath(); mctx.ellipse(x - 7*k, y - 20*k, 5*k, 15*k, -0.2, 0, 7); mctx.fill();
+  mctx.beginPath(); mctx.ellipse(x + 7*k, y - 20*k, 5*k, 15*k, 0.2, 0, 7); mctx.fill();
+  mctx.beginPath(); mctx.arc(x, y, 14*k, 0, 7); mctx.fill();
+  mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.arc(x - 5*k, y - 2*k, 2*k, 0, 7); mctx.arc(x + 5*k, y - 2*k, 2*k, 0, 7); mctx.fill();
+  mctx.restore();
+}
+function drawMap() {
+  const W = mapCv.width, H = mapCv.height;
+  mctx.clearRect(0, 0, W, H);
+  mctx.fillStyle = '#BFD8E2'; mctx.fillRect(0, 0, W, H);
+  mctx.strokeStyle = 'rgba(35,64,47,.25)'; mctx.lineWidth = 2;
+  for (let i = 1; i < 3; i++) {
+    mctx.beginPath(); mctx.moveTo(W * i / 3, 0); mctx.lineTo(W * i / 3, H); mctx.stroke();
+    mctx.beginPath(); mctx.moveTo(0, H * i / 3); mctx.lineTo(W, H * i / 3); mctx.stroke();
+  }
+  if (trail.length) {
+    const p = trail[trail.length - 1];
+    if (pred) {
+      mctx.setLineDash([8, 8]); mctx.strokeStyle = MOSS; mctx.lineWidth = 3;
+      mctx.beginPath(); mctx.moveTo(p.cx * W, p.cy * H); mctx.lineTo(pred.cx * W, pred.cy * H); mctx.stroke(); mctx.setLineDash([]);
+      rabbit(pred.cx * W, pred.cy * H, 0.9, 0.35);
+    }
+    if (lost <= 3) rabbit(p.cx * W, p.cy * H, 1.1);
+  }
+}
+drawMap();
+
+// ---- 手順スライド（Swiper） ----
+const goStep = n => { if (stepSwiper) stepSwiper.slideTo(n); };
+const markDone = sw => document.querySelectorAll('#dots .dot')
+  .forEach((d, i) => d.classList.toggle('done', i < sw.activeIndex));
+if (window.Swiper) {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const names = ['映像', '探し方', '結果'];
+  stepSwiper = new Swiper('#stepSwiper', {
+    autoHeight: true,
+    speed: reduce ? 0 : 520,
+    effect: 'creative',
+    creativeEffect: {
+      prev: { translate: ['-30%', 0, -120], opacity: 0 },
+      next: { translate: ['100%', 0, 0] }
+    },
+    keyboard: { enabled: true },
+    a11y: { enabled: true },
+    noSwipingClass: 'swiper-no-swiping',
+    pagination: {
+      el: '#dots', clickable: true, bulletClass: 'dot', bulletActiveClass: 'dot-active',
+      renderBullet: (i, cls) => `<button type="button" class="${cls}"><span class="n">${i + 1}</span><span class="lb">${names[i]}</span></button>`
+    },
+    navigation: { prevEl: '#prevStep', nextEl: '#nextStep', disabledClass: 'is-off' },
+    on: { slideChange: markDone }
+  });
+  $('flow').classList.add('has-swiper');
+}
+</script>
+</body>
+</html>
