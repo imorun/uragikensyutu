@@ -99,6 +99,31 @@ body{-webkit-tap-highlight-color:transparent}
 .wrap{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right));
   padding-bottom:max(48px,calc(24px + env(safe-area-inset-bottom)))}
 .live-zone{display:none}
+#learnBg{margin-top:10px}
+.results{margin-top:20px;background:var(--paper);border-radius:20px;padding:18px}
+.res-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.res-head h2,.results h3{margin:0;font-size:1.05rem}
+.results h3{font-size:.95rem;margin:16px 0 8px}
+.res-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.res-map canvas{width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;display:block;background:#16241C}
+.sum{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:.9rem}
+.sum dt{color:var(--moss-soft)} .sum dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.zone-table{width:100%;border-collapse:separate;border-spacing:4px;margin-top:12px;table-layout:fixed}
+.zone-table td{border-radius:10px;padding:8px 4px;text-align:center;font-size:.8rem;line-height:1.3}
+.zone-table td span{display:block;color:var(--moss-soft)} .zone-table td b{font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+.mtable{border-collapse:collapse;font-size:.82rem;min-width:620px;width:100%}
+.mtable th,.mtable td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.mtable th{color:var(--moss-soft);font-weight:700} .mtable tr.fused td{font-weight:700;background:rgba(255,79,123,.1)}
+.res-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media (max-width:860px){.res-grid{grid-template-columns:minmax(0,1fr)}}
+#yoloBox input[type=text]{width:100%;font:inherit;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--moss)}
+.fname{font-size:.85rem;color:var(--moss-soft);margin-left:8px;overflow-wrap:anywhere}
+code{background:var(--field);padding:1px 6px;border-radius:6px;font-size:.85em}
+.stage.teach canvas{cursor:crosshair;touch-action:none}
+.engine{margin-top:4px;font-size:.8rem;color:var(--moss-soft);font-variant-numeric:tabular-nums;min-height:1.2em}
+.adv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+.adv select{width:100%}
 /* 横向きのスマホ: 映像が画面からはみ出さないようにする */
 @media (max-height:520px) and (orientation:landscape){
   .layout{grid-template-columns:minmax(0,1fr) 260px}
@@ -124,8 +149,9 @@ body{-webkit-tap-highlight-color:transparent}
   .how b{font-size:.95rem;margin:0}
   .how ol{display:none}
   /* 結果: 左に地図、右に数値 */
-  .side{display:grid;grid-template-columns:42% minmax(0,1fr);grid-template-areas:"h h" "map zone" "map dl" "st st";gap:0 14px;padding:14px}
+  .side{display:grid;grid-template-columns:42% minmax(0,1fr);grid-template-areas:"h h" "map zone" "map dl" "st st" "en en";gap:0 14px;padding:14px}
   .side h2{grid-area:h}
+  .engine{grid-area:en}
   #map{grid-area:map;align-self:start}
   .zone{grid-area:zone;margin:0;font-size:1.15rem;line-height:1.35}
   dl{grid-area:dl;margin:8px 0 0;font-size:.82rem;gap:2px 8px}
@@ -184,11 +210,28 @@ body{-webkit-tap-highlight-color:transparent}
             <div class="swiper-slide"><div class="step-card">
               <div class="flow-h"><span class="n">2</span><h2>探し方を選ぶ</h2></div>
               <select id="mode" class="swiper-no-swiping" aria-label="探し方">
-                <option value="ai">AIで探す</option>
-                <option value="cls">うさぎ分類で探す</option>
-                <option value="motion">動きで探す</option>
+                <optgroup label="全部">
+                  <option value="all">全部で探す（使える方法を全部）</option>
+                </optgroup>
+                <optgroup label="AI">
+                  <option value="ai" selected>AIで探す（TensorFlow.js）</option>
+                  <option value="yolo">YOLOで探す（ONNX Runtime Web）</option>
+                  <option value="rtdetr">RT-DETRで探す（ONNX Runtime Web）</option>
+                </optgroup>
+                <optgroup label="ライブラリを使う（ネットが必要）">
+                  <option value="cv">OpenCVで探す（OpenCV.js）</option>
+                </optgroup>
+                <optgroup label="オフラインでも使える（ライブラリなし）">
+                  <option value="bg">背景を覚えて探す</option>
+                  <option value="motion">動きで探す</option>
+                  <option value="color">色で探す</option>
+                </optgroup>
+                <optgroup label="ネットがあってもなくても使える">
+                  <option value="auto">おまかせ</option>
+                </optgroup>
               </select>
               <p class="hint" id="modeHint"></p>
+              <button type="button" id="learnBg" hidden>いまを背景として覚える</button>
               <p class="hint">うさぎが見つかると、自動で次の手順へ進みます。</p>
             </div></div>
             <div class="swiper-slide"><div class="step-card">
@@ -217,8 +260,93 @@ body{-webkit-tap-highlight-color:transparent}
           <p class="hint">動画・カメラで、動きが分かったときだけ点線が出ます。</p>
         </div>
         <fieldset>
-          <legend>「AIで探す」で、うさぎとして扱う分類（猫に見えることが多いです）</legend>
+          <legend>「AIで探す」「YOLOで探す」「RT-DETRで探す」（公式の80クラス）で、うさぎとして扱う分類（猫に見えることが多いです）</legend>
           <div class="chips" id="chips"></div>
+        </fieldset>
+        <fieldset id="trackBox" class="adv">
+          <legend>追跡と未来予測</legend>
+          <div class="adv-grid">
+            <div>
+              <label for="tracker">追跡（動きをつなぐ）</label>
+              <select id="tracker">
+                <option value="none">使わない</option>
+                <option value="byte">ByteTrack</option>
+                <option value="bot">BoT-SORT</option>
+              </select>
+            </div>
+            <div>
+              <label for="reid">BoT-SORTの見た目の特徴（ReID）</label>
+              <select id="reid">
+                <option value="auto">自動（MobileNet、なければ色）</option>
+                <option value="mobilenet">MobileNet</option>
+                <option value="color">色の分布</option>
+                <option value="off">使わない</option>
+              </select>
+            </div>
+            <div>
+              <label for="predictor">未来予測の方法</label>
+              <select id="predictor">
+                <option value="linear">直線（直近の動き）</option>
+                <option value="kalman">Kalman Filter</option>
+              </select>
+            </div>
+          </div>
+          <p class="hint" id="trackHint"></p>
+        </fieldset>
+        <fieldset id="yoloBox" hidden>
+          <legend><span id="yoloFamily">YOLO</span>のモデル（.onnx）</legend>
+          <div class="adv-grid">
+            <div>
+              <label for="modelPick">おすすめのモデル</label>
+              <select id="modelPick"></select>
+            </div>
+            <div>
+              <label class="filebtn">モデルを選ぶ（.onnx）<input type="file" id="yoloFile" accept=".onnx"></label>
+              <span class="fname" id="yoloFileName"></span>
+            </div>
+            <div>
+              <label for="yoloUrl">またはモデルのURL</label>
+              <input type="text" id="yoloUrl" placeholder="https://…/yolov8n.onnx" inputmode="url" autocomplete="off">
+            </div>
+            <div>
+              <label for="yoloNames">クラス名（自作モデルのとき・カンマ区切り）</label>
+              <input type="text" id="yoloNames" placeholder="rabbit" autocomplete="off">
+            </div>
+            <div>
+              <label for="yoloSize">入力サイズ</label>
+              <select id="yoloSize">
+                <option value="640" selected>640（ふつう）</option>
+                <option value="416">416</option>
+                <option value="320">320（速い）</option>
+              </select>
+            </div>
+          </div>
+          <p class="hint">YOLOv5 / v8 / v10 / YOLO11 と、RT-DETR（Hugging Face形式・Ultralytics形式）の .onnx に対応します（FP32のみ）。「おすすめのモデル」は公開されているものを選べるようにしたもので、動作は実機で確かめてください。公式の80クラスのモデルには「うさぎ」がないので、猫・犬などとして出ます。<br><b>うさぎ（Rabbit）を含むモデル</b>: Open Images V7 で学習した <code>yolov8n-oiv7.pt</code>（601クラス）を <code>yolo export model=yolov8n-oiv7.pt format=onnx</code> で書き出して選ぶと、Rabbit だけを自動で使います。うさぎ専用に学習したモデルは、クラス名の欄に rabbit と入れてください。</p>
+        </fieldset>
+        <fieldset class="adv">
+          <legend>AIの速さ（「AIで探す」だけに効きます）</legend>
+          <div class="adv-grid">
+            <div>
+              <label for="engine">計算エンジン</label>
+              <select id="engine">
+                <option value="auto">自動（おすすめ）</option>
+                <option value="webgpu">WebGPU（最新のGPU）</option>
+                <option value="webgl">WebGL（GPU）</option>
+                <option value="wasm">WASM（GPUが弱い端末）</option>
+                <option value="cpu">CPU</option>
+              </select>
+            </div>
+            <div>
+              <label for="detw">AIに渡す画像の大きさ</label>
+              <select id="detw">
+                <option value="320">小さめ（320px・速い）</option>
+                <option value="480" selected>ふつう（480px）</option>
+                <option value="640">大きめ（640px・細かい）</option>
+              </select>
+            </div>
+            <label class="chip"><input type="checkbox" id="useWorker" checked><span>別スレッドで動かす（Worker）</span></label>
+          </div>
+          <p class="hint">自動は、WebGPU → WebGL → WASM → CPU の順に、使える最速のものを選びます。実際に使われた方式と1回あたりの時間は、右の欄の下に出ます。</p>
         </fieldset>
       </div>
     </div>
@@ -235,16 +363,51 @@ body{-webkit-tap-highlight-color:transparent}
         <dt>確からしさ</dt><dd id="scOut">—</dd>
       </dl>
       <div class="status" id="status">待機中</div>
+      <div class="engine" id="engineInfo"></div>
     </aside>
   </div>
+
+  <section class="results" id="results" aria-label="結果">
+    <div class="res-head">
+      <h2>結果</h2>
+      <label class="chip"><input type="checkbox" id="recOn" checked><span>記録する</span></label>
+    </div>
+    <div class="res-grid">
+      <div class="res-map">
+        <canvas id="heat" width="640" height="360" aria-label="いた場所のヒートマップと動いた道すじ"></canvas>
+        <p class="hint">赤いほど長くいた場所。線は動いた道すじ（青→ピンクの順）。緑の点がはじまり、ピンクの点がいまの位置です。</p>
+      </div>
+      <div class="res-side">
+        <dl class="sum" id="resSummary"></dl>
+        <table class="zone-table" id="zoneTable" aria-label="いた場所の割合"></table>
+      </div>
+    </div>
+    <div id="methodTableBox" hidden>
+      <h3>各方法の結果（全部で探すとき）</h3>
+      <div class="tablewrap"><table class="mtable" id="methodTable"></table></div>
+    </div>
+    <div class="res-actions">
+      <button type="button" id="exCsv">CSVで保存</button>
+      <button type="button" id="exJson">JSONで保存</button>
+      <button type="button" id="exPng">画像で保存</button>
+      <button type="button" id="exCopy">要約をコピー</button>
+      <button type="button" id="exClear">記録を消す</button>
+    </div>
+  </section>
 
   <details class="help"><summary>うまくいかないとき</summary>
     <ul>
       <li><b>カメラが開かない</b>: https か localhost で開き、ブラウザのカメラ許可を確認してください。</li>
       <li><b>「モデルを読み込めません」と出る</b>: インターネットに接続してください。最初の1回だけ読み込みます。</li>
       <li><b>うさぎが見つからない</b>: 「見つけやすさ」を下げます。「AIで探す」なら、右下の分類（猫・犬・ぬいぐるみなど）を増やすと拾えることがあります。</li>
-      <li><b>柵で隠れてしまう</b>: ②で「動きで探す」にします（動画・カメラ用）。</li>
-      <li><b>写真で「動きで探す」が反応しない</b>: 動きがない写真では使えません。「AIで探す」か「うさぎ分類で探す」にしてください。</li>
+      <li><b>柵で隠れてしまう</b>: ②で「動きで探す」か「色で探す」にします。</li>
+      <li><b>写真で「動きで探す」が反応しない</b>: 動きがない写真では使えません。「AIで探す」か「色で探す」にしてください。</li>
+      <li><b>「色で探す」の使い方</b>: 映像（写真）の上を指やマウスでなぞって、うさぎを四角で囲みます。その色を覚えて探します。背景が似た色だと間違えるので、うさぎだけをなるべくぴったり囲んでください。ダブルクリックで覚えた色を消せます。</li>
+      <li><b>「背景を覚えて探す」の使い方</b>: うさぎがいない状態で「いまを背景として覚える」を押します。そのあと、背景と違うところ（うさぎ）を探します。カメラは動かさないでください。写真のときは、まず背景の写真を選んで「覚える」を押し、次にうさぎの写った同じ大きさの写真を選びます。</li>
+      <li><b>「OpenCVで探す」と「おまかせ」</b>: 動画・カメラでは背景を自動で学習して、動くものを探します。写真ではGrabCutで切り出すので、うさぎを四角で囲むと精度が上がります。「おまかせ」は、ネットがあればOpenCV.jsを使い、なければ自動で「背景を覚えて探す」に切り替わります。</li>
+      <li><b>追跡（ByteTrack / BoT-SORT）と Kalman Filter</b>: 調整の「追跡と未来予測」で選びます。追跡を使うと、柵などで検出できない間も、動きから位置を予測して追い続けます（点線の枠）。見つけやすさ（しきい値）より低い信頼度の検出も、追跡のために使います。予測の方法を Kalman Filter にすると、予測の丸の大きさで不確かさがわかります。</li>
+      <li><b>「全部で探す」と「結果」</b>: 準備ができている検出方法（AI・YOLO・RT-DETR・OpenCV・背景・動き・色）を全部動かして、枠を1つに合わせます。モデルの読み込みが終わっていない方法は、終わってから自動で加わります。どの方法が使われたか、方法ごとの結果は、下の「結果」欄の表で比べられます。「結果」欄では、いた場所のヒートマップ、動いた道すじ、速さや場所の割合を見られ、CSV・JSON・画像で保存できます。</li>
+      <li><b>AIが遅い</b>: 「AIの速さ」で、計算エンジンを自動にして、画像の大きさを小さめにしてください。</li>
     </ul></details>
 </div>
 
@@ -269,24 +432,197 @@ let stepSwiper = null, advanced = false;
 let src = video; // 現在の入力（video または img）
 const dims = () => src === video ? [video.videoWidth, video.videoHeight] : [pic.naturalWidth, pic.naturalHeight];
 const ready = () => src === video ? video.readyState >= 2 : pic.complete && pic.naturalWidth > 0;
-let model = null, running = false, busy = false, lastRun = 0;
+let running = false, busy = false, lastRun = 0;
 let trail = [], lost = 0, last = null;
+let pred = null, speed = 0, allPreds = [], note = '';
+let forceCls = false, colorModel = null, dragRect = null, dragFrom = null, cvRect = null, methodInfo = '';
 const small = document.createElement('canvas'); small.width = 160; small.height = 90;
 const sctx = small.getContext('2d', { willReadFrequently: true });
 let prevGray = null;
 
 const HINTS = {
-  ai: 'うさぎが猫・犬・ぬいぐるみなどに見えることを手がかりにします。速く、動画にも使えます。',
-  cls: 'うさぎそのものの特徴で探します。1回に数秒かかるので、写真向けです。',
-  motion: '動いた部分を囲みます。柵越しの動画やカメラ向けで、写真では使えません。'
+  all: '準備ができている検出方法を、すべて同時に動かして、結果を1つに合わせます（まだ使えない方法は、準備ができたら自動で加わります）。方法ごとの結果は、下の「結果」欄の表で比べられます。',
+  rtdetr: 'RT-DETR（Transformer型の検出器）のモデル（.onnx）を、ONNX Runtime Webで動かします。重なりの整理（NMS）が要らない方式です。最初にONNX Runtime Webをネットから読み込みます。',
+  yolo: 'YOLOのモデル（.onnx）を、ONNX Runtime Webで動かします。うさぎ専用に学習したモデルも使えます。最初にONNX Runtime Webをネットから読み込みます。',
+  ai: 'TensorFlow.jsのAIが、猫・犬・ぬいぐるみなどに見える物を探します。最初にAIモデルをネットから読み込みます。',
+  cv: 'OpenCV.jsを使います。動画・カメラは背景を自動で学習して動くものを、写真はGrabCutで切り出します（写真は、うさぎを四角で囲むと精度が上がります）。ネットが必要です。',
+  bg: 'うさぎがいない状態を「背景」として覚え、そこから変わった部分を探します。止まっているうさぎも見つかります。ライブラリなし・オフラインOKです。',
+  motion: '動いた部分を囲みます。ライブラリなし・オフラインOKです。柵越しの動画やカメラ向けで、写真では使えません。',
+  color: '映像（写真）の上をなぞって、うさぎを四角で囲むと、その色を覚えて追いかけます。ライブラリなし・オフラインOKです。',
+  auto: 'ネットがあればOpenCV.js、なければ自動で「背景を覚えて探す」に切り替えます。どちらの環境でも、そのまま使えます。'
 };
 const updateHint = () => $('modeHint').textContent = HINTS[$('mode').value];
 const setStatus = t => $('status').textContent = t;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 $('score').oninput = e => $('scoreOut').textContent = (+e.target.value).toFixed(2);
 $('horizon').oninput = e => $('horizonOut').textContent = (+e.target.value).toFixed(1) + '秒';
-$('mode').addEventListener('change', updateHint);
-updateHint();
-$('mode').onchange = () => { trail = []; last = null; prevGray = null; };
+const canTeach = () => { const m = $('mode').value; return m === 'color' || ((m === 'cv' || m === 'auto') && src === pic); };
+const onMode = () => {
+  trail = []; last = null; prevGray = null; methodInfo = ''; resetMog(); resetTracking(); if ($('mode').value !== 'all') allInfo = null; updateHint(); updateEngineInfo();
+  $('stage').classList.toggle('teach', canTeach());
+  $('learnBg').hidden = !['bg', 'auto'].includes($('mode').value);
+  syncOnnxUi();
+};
+$('mode').addEventListener('change', onMode);
+
+// =====================================================================
+//  AIエンジン（TensorFlow.js + COCO-SSD）
+//   - 計算エンジンを環境に合わせて自動で切り替える（WebGPU → WebGL → WASM → CPU）
+//   - WASMはマルチスレッド化、本番モード（tf.enableProdMode）を有効化
+//   - 推論はWeb Workerに逃がして、画面のカクつきを防ぐ（失敗したら通常方式に戻る）
+//   - AIに渡す画像は縮小してから渡す
+// =====================================================================
+const CDN = 'https://cdn.jsdelivr.net/npm/';
+const URLS = {
+  tf: CDN + '@tensorflow/tfjs@4.22.0/dist/tf.min.js',
+  coco: CDN + '@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js',
+  webgpu: CDN + '@tensorflow/tfjs-backend-webgpu@4.22.0/dist/tf-backend-webgpu.min.js',
+  wasm: CDN + '@tensorflow/tfjs-backend-wasm@4.22.0/dist/tf-backend-wasm.min.js',
+  wasmDir: CDN + '@tensorflow/tfjs-backend-wasm@4.22.0/dist/'
+};
+// メイン画面とWorkerの両方で使う（Workerには関数の文字列として渡すので、外の変数は使わない）
+async function pickBackend(pref, load, urls, threads) {
+  const order = pref === 'auto' ? ['webgpu', 'webgl', 'wasm', 'cpu'] : [pref, 'webgl', 'wasm', 'cpu'];
+  const tried = [];
+  for (const b of order) {
+    if (tried.indexOf(b) >= 0) continue;
+    tried.push(b);
+    try {
+      if (b === 'webgpu') {
+        if (!self.navigator || !self.navigator.gpu) continue;
+        if (typeof tf.findBackendFactory !== 'function' || !tf.findBackendFactory('webgpu')) await load(urls.webgpu);
+      }
+      if (b === 'wasm') {
+        if (!tf.wasm) await load(urls.wasm);
+        tf.wasm.setWasmPaths(urls.wasmDir);
+        try { tf.wasm.setThreadsCount(threads); } catch (e) {}
+      }
+      if (await tf.setBackend(b)) {
+        await tf.ready();
+        tf.enableProdMode();
+        return tf.getBackend();
+      }
+    } catch (e) { console.warn('backend ' + b + ' unavailable', e); }
+  }
+  return tf.getBackend();
+}
+const loadScript = url => new Promise((res, rej) => {
+  const el = document.createElement('script'); el.src = url;
+  el.onload = res; el.onerror = () => rej(new Error('読み込めません: ' + url));
+  document.head.appendChild(el);
+});
+const workerSource = () => `
+const URLS = ${JSON.stringify(URLS)};
+${pickBackend.toString()}
+let model = null;
+self.onmessage = async e => {
+  const m = e.data;
+  if (m.type === 'init') {
+    try {
+      importScripts(URLS.tf, URLS.coco);
+      const be = await pickBackend(m.pref, async u => importScripts(u), URLS, m.threads);
+      model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+      postMessage({ type: 'ready', backend: be });
+    } catch (err) { postMessage({ type: 'error', message: String((err && err.message) || err) }); }
+  } else if (m.type === 'detect') {
+    const t = performance.now();
+    try {
+      const preds = await model.detect(m.bitmap, 10, m.score);
+      postMessage({ type: 'result', id: m.id, ms: performance.now() - t,
+        preds: preds.map(p => ({ class: p.class, score: p.score, bbox: p.bbox })) });
+    } catch (err) { postMessage({ type: 'result', id: m.id, error: String((err && err.message) || err) }); }
+    finally { if (m.bitmap && m.bitmap.close) m.bitmap.close(); }
+  }
+};`;
+
+const AI = { model: null, backend: '', mode: 'main', worker: null, pending: new Map(), id: 0, ms: 0, key: '', ready: null, ok: false };
+const BE = { webgpu: 'WebGPU', webgl: 'WebGL', wasm: 'WASM', cpu: 'CPU' };
+function updateEngineInfo() {
+  const el = $('engineInfo');
+  const tk = useTracker() && trackInfo ? ' ／ ' + trackInfo : '';
+  if ($('mode').value !== 'ai') { el.textContent = methodInfo + (methodInfo ? tk : trackInfo && useTracker() ? trackInfo : ''); return; }
+  if (!AI.backend) { el.textContent = ''; return; }
+  el.textContent = `AI: ${BE[AI.backend] || AI.backend}${AI.mode === 'worker' ? '・別スレッド' : ''}${AI.ms ? '・' + Math.round(AI.ms) + 'ms' : ''}${tk}`;
+}
+function stopWorker() {
+  if (AI.worker) { AI.worker.terminate(); AI.worker = null; }
+  AI.pending.forEach(p => p.rej(new Error('reset'))); AI.pending.clear();
+}
+function resetAI() { stopWorker(); AI.model = null; AI.backend = ''; AI.ms = 0; AI.ready = null; AI.key = ''; AI.ok = false; }
+function startWorker(pref, threads) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' }));
+    const w = new Worker(url); AI.worker = w;
+    const timer = setTimeout(() => reject(new Error('worker timeout')), 60000);
+    w.onmessage = e => {
+      const m = e.data;
+      if (m.type === 'ready') { clearTimeout(timer); AI.backend = m.backend; AI.mode = 'worker'; resolve(); }
+      else if (m.type === 'error') { clearTimeout(timer); reject(new Error(m.message)); }
+      else if (m.type === 'result') {
+        const p = AI.pending.get(m.id); if (!p) return;
+        AI.pending.delete(m.id); m.error ? p.rej(new Error(m.error)) : p.res(m);
+      }
+    };
+    w.onerror = e => { clearTimeout(timer); reject(new Error(e.message || 'worker error')); };
+    w.postMessage({ type: 'init', pref, threads });
+  });
+}
+function ensureAI() {
+  const key = $('engine').value + '|' + $('useWorker').checked;
+  if (AI.ready && AI.key === key) return AI.ready;
+  resetAI(); AI.key = key;
+  const pref = $('engine').value, threads = Math.min(4, navigator.hardwareConcurrency || 2);
+  const p = (async () => {
+    if ($('useWorker').checked && window.Worker && typeof createImageBitmap === 'function') {
+      try { await startWorker(pref, threads); return; }
+      catch (e) { console.warn('Workerを使えません', e); stopWorker(); AI.mode = 'main'; setStatus('別スレッドを使えないため、通常の方式で動かします…'); }
+    }
+    try {
+      AI.backend = await pickBackend(pref, loadScript, URLS, threads);
+      AI.model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+      AI.mode = 'main';
+    } catch (e) {
+      console.error(e);
+      throw new Error('AIを読み込めません。インターネット接続を確認してください（動き・色で探すは使えます）');
+    }
+  })();
+  AI.ready = p;
+  p.catch(() => { if (AI.ready === p) AI.ready = null; });
+  p.then(() => { if (AI.ready === p) AI.ok = true; }, () => {});
+  return p;
+}
+const dc = document.createElement('canvas'), dcx = dc.getContext('2d');
+async function aiDetect(vw, vh) {
+  const k = Math.min(1, +$('detw').value / vw), w = Math.max(1, Math.round(vw * k)), h = Math.max(1, Math.round(vh * k));
+  dc.width = w; dc.height = h; dcx.drawImage(src, 0, 0, w, h);
+  const score = lowThr();
+  let res;
+  if (AI.mode === 'worker') {
+    const bmp = await createImageBitmap(dc);
+    res = await new Promise((resolve, reject) => {
+      const id = ++AI.id; AI.pending.set(id, { res: resolve, rej: reject });
+      AI.worker.postMessage({ type: 'detect', id, bitmap: bmp, score }, [bmp]);
+    });
+  } else {
+    const t = performance.now();
+    res = { preds: await AI.model.detect(dc, 10, score), ms: performance.now() - t };
+  }
+  AI.ms = AI.ms ? AI.ms * 0.7 + res.ms * 0.3 : res.ms;
+  updateEngineInfo();
+  return res.preds.map(p => ({ class: p.class, score: p.score, bbox: p.bbox.map(v => v / k) }));
+}
+async function detectAI(vw, vh) {
+  await ensureAI();
+  const preds = await aiDetect(vw, vh);
+  allPreds = preds;
+  const ok = allowed();
+  candList = preds.filter(p => ok.includes(p.class)).sort((a, b) => b.score - a.score)
+    .map(p => ({ x: p.bbox[0], y: p.bbox[1], w: p.bbox[2], h: p.bbox[3], score: p.score, label: p.class }));
+  candSet = true;
+  return candList.find(d => d.score >= +$('score').value) || null;
+}
+['engine', 'useWorker'].forEach(id => $(id).addEventListener('change', () => { resetAI(); resetOnnx(); updateEngineInfo(); reanalyze(); }));
+$('detw').addEventListener('change', () => reanalyze());
 
 // ---- 入力 ----
 async function startCamera() {
@@ -304,8 +640,9 @@ $('file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   if (video.srcObject) { video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
   if (f.type.startsWith('image/')) {
-    $('mode').value = 'ai'; userRect = null;
-    video.pause(); video.hidden = true; pic.hidden = false; src = pic;
+    if ($('mode').value === 'motion') $('mode').value = 'ai';
+    colorModel = null; cvRect = null;
+    video.pause(); video.hidden = true; pic.hidden = false; src = pic; onMode();
     pic.src = URL.createObjectURL(f);
     try { await pic.decode(); } catch (e) { setStatus('画像を読み込めません'); return; }
     begin(); return;
@@ -325,32 +662,32 @@ async function begin() {
   $('stage').classList.add('live');
   $('empty').style.display = 'none';
   trail = []; last = null; prevGray = null; lost = 0;
-  if (!model) {
-    setStatus('AIモデルを読み込み中…');
-    try { model = await cocoSsd.load({ base: 'lite_mobilenet_v2' }); }
-    catch (e) { setStatus('モデルを読み込めません。インターネット接続を確認してください。動き検出は使えます。'); }
-  }
+  resetMog(); resetTracking(); recClear(); if (!bgTaught) bgModel = null; onMode();
   if (src === pic) { running = false; await analyze(); return; }
+  if ($('mode').value === 'ai') {
+    setStatus('AIを準備中…');
+    try { await ensureAI(); } catch (e) { setStatus(e.message); }
+  }
   if (!running) { running = true; requestAnimationFrame(loop); }
-  setStatus('追跡中');
+  setStatus($('mode').value === 'color' && !colorModel ? '映像の上で、うさぎをなぞって囲んでください' : '追跡中');
 }
 
 // 画像用: 1回だけ検出する（設定を変えたときも再実行）
 async function analyze() {
-  if (!model && $('mode').value === 'ai') { setStatus('AIモデルを読み込めていません。インターネット接続を確認してください。'); return; }
-  setStatus('検出中…');
-  while (busy) await new Promise(r => setTimeout(r, 30));
-  trail = []; last = null; lost = 0; pred = null;
-  await step(performance.now());
-  if (!last && $('mode').value === 'ai') {
-    setStatus('COCOでは見つかりません。うさぎ分類で探しています…');
-    $('mode').value = 'cls';
-    await step(performance.now());
+  const md = $('mode').value;
+  while (busy) await sleep(30);
+  trail = []; last = null; lost = 0; pred = null; resetTracking(); recClear();
+  if (md === 'all') { setStatus('使える方法を準備中…'); await prepareAll(25000); }
+  if (md === 'ai') {
+    setStatus('AIを準備中…');
+    try { await ensureAI(); } catch (e) { setStatus(e.message); return; }
   }
-  if (!last && src === pic && !['motion', 'cut'].includes($('mode').value)) {
-    setStatus('GrabCutで切り出しています…');
-    $('mode').value = 'cut';
-    await step(performance.now());
+  setStatus('検出中…');
+  await step(performance.now());
+  if (!last && md === 'ai') { // COCOにはうさぎの分類がないので、見つからなければ分類モデルで探し直す
+    setStatus('AIでは見つかりません。うさぎ分類で探しています…');
+    forceCls = true;
+    try { await step(performance.now()); } finally { forceCls = false; }
   }
   if (last) setStatus(`検出しました（${last.label}${last.score == null ? '' : ' ' + Math.round(last.score * 100) + '%'}）`);
 }
@@ -361,7 +698,7 @@ $('chips').addEventListener('change', reanalyze);
 // ---- メインループ ----
 function loop(now) {
   if (!running) return;
-  if (!busy && now - lastRun > ($('mode').value === 'cls' ? 1500 : 90) && ready()) { lastRun = now; step(now); }
+  if (!busy && now - lastRun > 90 && ready()) { lastRun = now; step(now); }
   requestAnimationFrame(loop);
 }
 
@@ -373,39 +710,34 @@ async function step(now) {
     let det = null;
     updateHint();
     const md = $('mode').value;
-    note = '';
-    if (md === 'cut' || (src === pic && userRect && md !== 'motion')) det = await detectCut(vw, vh);
+    note = ''; candSet = false; candList = [];
+    if (forceCls) det = await detectCls(vw, vh);
     else if (md === 'ai') det = await detectAI(vw, vh);
-    else if (md === 'cls') det = await detectCls(vw, vh);
+    else if (md === 'yolo' || md === 'rtdetr') det = await detectOnnx(md, vw, vh);
+    else if (md === 'all') det = await runAll(vw, vh);
+    else if (md === 'cv') det = await detectCVMode(vw, vh);
+    else if (md === 'auto') det = await detectAuto(vw, vh);
+    else if (md === 'bg') { bgAuto = false; methodInfo = 'ライブラリなし・オフラインOK'; det = detectBg(vw, vh); }
+    else if (md === 'color') det = detectColor(vw, vh);
     else det = detectMotion(vw, vh);
+    if (useTracker()) { if (!candSet) candList = det ? [det] : []; det = await trackStep(candList, now, vw, vh); }
     update(det, now, vw, vh);
     draw(vw, vh);
     drawMap();
-  } catch (e) { console.error(e); setStatus('エラー: ' + e.message); }
+    updateEngineInfo();
+  } catch (e) {
+    if (e.message !== 'reset') { console.error(e); setStatus(/^(AI|OpenCV|YOLO|RT-DETR)/.test(e.message) ? e.message : 'エラー: ' + e.message); }
+  }
   finally { busy = false; }
 }
 
-// ---- AI検出 ----
-async function detectAI(vw, vh) {
-  if (!model) return null;
-  const ok = allowed();
-  const preds = await model.detect(src, 10, +$('score').value);
-  allPreds = preds;
-  const hit = preds.filter(p => ok.includes(p.class)).sort((a, b) => b.score - a.score)[0];
-  if (!hit) return null;
-  const [x, y, w, h] = hit.bbox;
-  return { x, y, w, h, score: hit.score, label: hit.class };
-}
-
-// ---- うさぎ分類で探す（MobileNet + 切り出し窓） ----
+// ---- うさぎ分類で探す（MobileNet + 切り出し窓）: 写真でAIが見つけられないときの探し直し ----
 // ImageNetには wood rabbit / hare / Angora があるので、画像を窓で切って各窓の「うさぎらしさ」を測る
-let mnet = null;
 const RABBIT = /rabbit|hare|angora/i;
 async function detectCls(vw, vh) {
   if (!mnet) {
     setStatus('分類モデルを読み込み中…');
-    try { mnet = await mobilenet.load({ version: 1, alpha: 1.0 }); }
-    catch (e) { note = '分類モデルを読み込めません。インターネット接続を確認してください。'; return null; }
+    if (!(await getMnet())) { note = '分類モデルを読み込めません。インターネット接続を確認してください。'; return null; }
   }
   const cut = document.createElement('canvas'); cut.width = cut.height = 224;
   const cx = cut.getContext('2d');
@@ -432,37 +764,255 @@ async function detectCls(vw, vh) {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, score: Math.min(1, best), label: 'うさぎ' };
 }
 
-// ---- GrabCut（OpenCV.js、静止画向け） ----
-let cvLoading = null, userRect = null, dragRect = null;
+// =====================================================================
+//  色で探す（ライブラリなし）
+//   囲んだ範囲の「色」と「まわりの色」を比べて、うさぎらしい色だけを覚える
+//   → 毎回、その色が集まっている場所を探す
+// =====================================================================
+const CW = 192, cs = document.createElement('canvas'), ccx = cs.getContext('2d', { willReadFrequently: true });
+const NB = 136; // 色相16×彩度8 + 無彩色8
+function binOf(r, g, b) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  const v = mx / 255, s = mx ? d / mx : 0;
+  if (s < 0.12 || v < 0.15) return 128 + Math.min(7, (v * 8) | 0);
+  const h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (((h / 6 * 16) | 0) % 16) * 8 + Math.min(7, (s * 8) | 0);
+}
+function grabSmall(vw, vh) {
+  const ch = Math.max(8, Math.round(CW * vh / vw));
+  if (cs.width !== CW || cs.height !== ch) { cs.width = CW; cs.height = ch; }
+  ccx.drawImage(src, 0, 0, CW, ch);
+  return { d: ccx.getImageData(0, 0, CW, ch).data, ch };
+}
+function learnColor(rect) {
+  const [vw, vh] = dims(); const { d, ch } = grabSmall(vw, vh);
+  const k = CW / vw, ky = ch / vh;
+  const x0 = rect.x * k, y0 = rect.y * ky, x1 = (rect.x + rect.w) * k, y1 = (rect.y + rect.h) * ky;
+  const w = x1 - x0, h = y1 - y0;
+  const ix0 = x0 + w * .15, ix1 = x1 - w * .15, iy0 = y0 + h * .15, iy1 = y1 - h * .15; // 内側（うさぎ）
+  const ox0 = x0 - w * .6, ox1 = x1 + w * .6, oy0 = y0 - h * .6, oy1 = y1 + h * .6;     // 外側（背景）
+  const fg = new Float32Array(NB), bg = new Float32Array(NB); let fn = 0, bn = 0;
+  for (let y = Math.max(0, Math.floor(oy0)); y < Math.min(ch, oy1); y++)
+    for (let x = Math.max(0, Math.floor(ox0)); x < Math.min(CW, ox1); x++) {
+      const i = (y * CW + x) * 4, b = binOf(d[i], d[i + 1], d[i + 2]);
+      if (x >= ix0 && x < ix1 && y >= iy0 && y < iy1) { fg[b]++; fn++; }
+      else if (x < x0 || x >= x1 || y < y0 || y >= y1) { bg[b]++; bn++; }
+    }
+  if (fn < 20) return false;
+  const ratio = new Float32Array(NB);
+  for (let b = 0; b < NB; b++) {
+    const f = fg[b] / fn, g = bn ? bg[b] / bn : 0;
+    ratio[b] = f < 0.004 ? 0 : f / (f + g + 1e-4);
+  }
+  colorModel = { ratio, fw: rect.w / vw, fh: rect.h / vh };
+  return true;
+}
+function detectColor(vw, vh) {
+  if (!colorModel) { note = '映像の上で、うさぎをなぞって四角で囲んでください'; return null; }
+  const { d, ch } = grabSmall(vw, vh);
+  const t = 0.3 + +$('score').value, N = CW * ch;
+  const mask = new Uint8Array(N);
+  for (let i = 0; i < N; i++) mask[i] = colorModel.ratio[binOf(d[i * 4], d[i * 4 + 1], d[i * 4 + 2])] >= t ? 1 : 0;
+  const W1 = CW + 1, I = new Int32Array(W1 * (ch + 1)); // 積分画像
+  for (let y = 0; y < ch; y++) {
+    let row = 0;
+    for (let x = 0; x < CW; x++) { row += mask[y * CW + x]; I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + row; }
+  }
+  const ww = Math.max(3, Math.round(colorModel.fw * CW * .5)), wh = Math.max(3, Math.round(colorModel.fh * ch * .5));
+  let best = -1, bx = 0, by = 0;
+  for (let y = 0; y + wh <= ch; y += 2) for (let x = 0; x + ww <= CW; x += 2) {
+    const c = I[(y + wh) * W1 + x + ww] - I[y * W1 + x + ww] - I[(y + wh) * W1 + x] + I[y * W1 + x];
+    if (c > best) { best = c; bx = x; by = y; }
+  }
+  const dens = best / (ww * wh);
+  if (dens < 0.4) { note = `色が合う場所が見つかりません（一致 ${Math.round(dens * 100)}%）。見つけやすさを動かすか、もう一度囲んでください`; return null; }
+  const cx = bx + ww / 2, cy = by + wh / 2, rw = colorModel.fw * CW * 0.85, rh = colorModel.fh * ch * 0.85;
+  const ex0 = Math.max(0, cx - rw), ex1 = Math.min(CW, cx + rw), ey0 = Math.max(0, cy - rh), ey1 = Math.min(ch, cy + rh);
+  const xs = [], ys = [];
+  for (let y = Math.floor(ey0); y < ey1; y++) for (let x = Math.floor(ex0); x < ex1; x++) if (mask[y * CW + x]) { xs.push(x); ys.push(y); }
+  if (xs.length < 10) return null;
+  const num = (a, b) => a - b; xs.sort(num); ys.sort(num);
+  const q = (a, f) => a[Math.min(a.length - 1, Math.floor(a.length * f))];
+  const sx = vw / CW, sy = vh / ch;
+  const x0 = q(xs, .03) * sx, x1 = (q(xs, .97) + 1) * sx, y0 = q(ys, .03) * sy, y1 = (q(ys, .97) + 1) * sy;
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, score: Math.min(1, dens), label: '色' };
+}
+// 映像の上をなぞって、うさぎの範囲を教える（「色で探す」のときだけ）
+const toVideo = e => {
+  const b = ov.getBoundingClientRect(), k = Math.min(b.width / ov.width, b.height / ov.height);
+  return { x: (e.clientX - b.left - (b.width - ov.width * k) / 2) / k, y: (e.clientY - b.top - (b.height - ov.height * k) / 2) / k };
+};
+ov.addEventListener('pointerdown', e => {
+  if (!canTeach() || !ready()) return;
+  dragFrom = toVideo(e); ov.setPointerCapture(e.pointerId);
+});
+ov.addEventListener('pointermove', e => {
+  if (!dragFrom) return; const q = toVideo(e);
+  dragRect = { x: Math.min(dragFrom.x, q.x), y: Math.min(dragFrom.y, q.y), w: Math.abs(q.x - dragFrom.x), h: Math.abs(q.y - dragFrom.y) };
+  draw(ov.width, ov.height);
+});
+ov.addEventListener('pointerup', () => {
+  if (!dragFrom) return; dragFrom = null;
+  const r = dragRect; dragRect = null;
+  if (!r || r.w <= 12 || r.h <= 12) { setStatus('もう少し大きく囲んでください'); draw(ov.width, ov.height); return; }
+  if ($('mode').value === 'color') { if (!learnColor(r)) { setStatus('色を覚えられませんでした。もう一度囲んでください'); return; } }
+  else cvRect = r;
+  trail = []; last = null; lost = 0;
+  if (src === pic) analyze(); else setStatus('色を覚えました。追いかけます');
+});
+ov.addEventListener('dblclick', () => {
+  if (!canTeach()) return;
+  if ($('mode').value === 'color') colorModel = null; else cvRect = null;
+  trail = []; last = null; setStatus('囲んだ範囲を消しました');
+  if (src === pic) analyze(); else draw(ov.width, ov.height);
+});
+
+// =====================================================================
+//  背景を覚えて探す（ライブラリなし・オフラインOK）
+//   うさぎがいない映像を平均して「背景」にし、そこから変わった部分のうち一番大きいかたまりを探す
+//   背景の部分だけゆっくり更新するので、明るさの変化にも少し強い
+// =====================================================================
+let bgModel = null, bgAcc = null, bgCnt = 0, bgLearn = 0, bgTaught = false, bgAuto = false;
+function startLearnBg(taught) { bgModel = null; bgAcc = null; bgCnt = 0; bgLearn = src === pic ? 1 : 12; bgTaught = !!taught; }
+$('learnBg').onclick = () => {
+  bgAuto = false; startLearnBg(true);
+  if (src === pic) { if (pic.src && !pic.hidden) analyze(); else setStatus('先に、背景の写真を選んでください'); }
+  else if (running) setStatus('背景を覚えています…（うさぎがいない状態で）');
+  else setStatus('先に、カメラか動画を始めてください');
+};
+function detectBg(vw, vh) {
+  const { d, ch } = grabSmall(vw, vh), N = CW * ch;
+  if (bgLearn > 0) {
+    if (!bgAcc || bgAcc.length !== N * 3) { bgAcc = new Float32Array(N * 3); bgCnt = 0; }
+    for (let i = 0; i < N; i++) { bgAcc[i * 3] += d[i * 4]; bgAcc[i * 3 + 1] += d[i * 4 + 1]; bgAcc[i * 3 + 2] += d[i * 4 + 2]; }
+    bgCnt++; bgLearn--;
+    if (bgLearn === 0) { bgModel = new Float32Array(N * 3); for (let i = 0; i < bgModel.length; i++) bgModel[i] = bgAcc[i] / bgCnt; bgAcc = null; }
+    note = bgLearn > 0 ? '背景を覚えています…'
+      : src === pic ? '背景を覚えました。次に、うさぎが写った同じ大きさの写真を選んでください' : '背景を覚えました。追いかけます';
+    return null;
+  }
+  if (!bgModel) {
+    if (bgAuto && src !== pic) { startLearnBg(false); return detectBg(vw, vh); }
+    note = '「いまを背景として覚える」を押してください（うさぎがいない状態で）'; return null;
+  }
+  if (bgModel.length !== N * 3) { note = '背景と同じ大きさの映像・写真にしてください'; return null; }
+  const th = 12 + +$('score').value * 60;
+  const raw = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    const m = Math.max(Math.abs(d[i * 4] - bgModel[i * 3]), Math.abs(d[i * 4 + 1] - bgModel[i * 3 + 1]), Math.abs(d[i * 4 + 2] - bgModel[i * 3 + 2]));
+    raw[i] = m > th ? 1 : 0;
+  }
+  const mask = new Uint8Array(N); // 周りに仲間が少ない点（ノイズ）を消す
+  for (let y = 1; y < ch - 1; y++) for (let x = 1; x < CW - 1; x++) {
+    const i = y * CW + x; if (!raw[i]) continue;
+    const c = raw[i - 1] + raw[i + 1] + raw[i - CW] + raw[i + CW] + raw[i - CW - 1] + raw[i - CW + 1] + raw[i + CW - 1] + raw[i + CW + 1];
+    if (c >= 4) mask[i] = 1;
+  }
+  let dm = mask; // 2回ふくらませて、すき間でちぎれたかたまりをつなぐ
+  for (let r = 0; r < 3; r++) {
+    const nx = new Uint8Array(N);
+    for (let y = 1; y < ch - 1; y++) for (let x = 1; x < CW - 1; x++) {
+      const i = y * CW + x;
+      if (dm[i] || dm[i - 1] || dm[i + 1] || dm[i - CW] || dm[i + CW] || dm[i - CW - 1] || dm[i - CW + 1] || dm[i + CW - 1] || dm[i + CW + 1]) nx[i] = 1;
+    }
+    dm = nx;
+  }
+  const lab = new Uint8Array(N), stack = new Int32Array(N); let bestA = 0, bb = null; // いちばん大きいかたまり
+  for (let s0 = 0; s0 < N; s0++) {
+    if (!dm[s0] || lab[s0]) continue;
+    let sp = 0, area = 0, x0 = CW, x1 = 0, y0 = ch, y1 = 0; stack[sp++] = s0; lab[s0] = 1;
+    while (sp) {
+      const i = stack[--sp], x = i % CW, y = (i / CW) | 0; area++;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (x > 0 && dm[i - 1] && !lab[i - 1]) { lab[i - 1] = 1; stack[sp++] = i - 1; }
+      if (x < CW - 1 && dm[i + 1] && !lab[i + 1]) { lab[i + 1] = 1; stack[sp++] = i + 1; }
+      if (y > 0 && dm[i - CW] && !lab[i - CW]) { lab[i - CW] = 1; stack[sp++] = i - CW; }
+      if (y < ch - 1 && dm[i + CW] && !lab[i + CW]) { lab[i + CW] = 1; stack[sp++] = i + CW; }
+    }
+    if (area > bestA) { bestA = area; bb = [x0 + 3, y0 + 3, Math.max(x0 + 3, x1 - 3), Math.max(y0 + 3, y1 - 3)]; } // ふくらませた分を戻す
+  }
+  if (src !== pic) { // 変化のない所だけ、背景をゆっくり更新
+    for (let i = 0; i < N; i++) if (!raw[i]) for (let c = 0; c < 3; c++) bgModel[i * 3 + c] += (d[i * 4 + c] - bgModel[i * 3 + c]) * 0.01;
+  }
+  if (!bb || bestA < Math.max(30, N * 0.002)) return null;
+  const sx = vw / CW, sy = vh / ch;
+  return { x: bb[0] * sx, y: bb[1] * sy, w: (bb[2] + 1 - bb[0]) * sx, h: (bb[3] + 1 - bb[1]) * sy, score: Math.min(1, bestA / (N * 0.05)), label: '背景との差' };
+}
+
+// =====================================================================
+//  OpenCVで探す（OpenCV.js）
+//   動画・カメラ: MOG2（背景を自動で学習する方式）で動くものを探す
+//   写真: GrabCutで、うさぎを背景から切り出す
+// =====================================================================
+let cvLoading = null, cvState = 'idle', mog = null, mogN = 0;
+const cvReady = () => !!(window.cv && window.cv.Mat);
 function loadCV() {
+  if (cvReady()) return Promise.resolve();
   if (cvLoading) return cvLoading;
   cvLoading = new Promise((res, rej) => {
-    const sc = document.createElement('script');
-    sc.src = 'https://docs.opencv.org/4.x/opencv.js'; sc.async = true;
-    sc.onerror = () => { cvLoading = null; rej(new Error('OpenCV.jsを読み込めません。インターネット接続を確認してください')); };
-    sc.onload = async () => {
+    const el = document.createElement('script');
+    el.src = 'https://docs.opencv.org/4.10.0/opencv.js'; el.async = true;
+    const fail = m => { cvLoading = null; el.remove(); rej(new Error(m)); };
+    const t = setTimeout(() => fail('timeout'), 40000);
+    el.onerror = () => { clearTimeout(t); fail('load error'); };
+    el.onload = async () => {
       try {
         if (window.cv && typeof window.cv.then === 'function') window.cv = await window.cv;
-        if (window.cv && window.cv.Mat) res();
-        else window.cv.onRuntimeInitialized = () => res();
-      } catch (e) { rej(e); }
+        if (cvReady()) { clearTimeout(t); res(); }
+        else window.cv.onRuntimeInitialized = () => { clearTimeout(t); res(); };
+      } catch (e) { clearTimeout(t); fail(String(e)); }
     };
-    document.head.appendChild(sc);
+    document.head.appendChild(el);
   });
   return cvLoading;
 }
-async function detectCut(vw, vh) {
-  setStatus('GrabCutで切り出し中…（初回はOpenCV.jsの読み込みに時間がかかります）');
-  await loadCV();
+window.addEventListener('online', () => { if (cvState === 'failed') cvState = 'idle'; });
+async function ensureCV(waitMs) { // 読み込めたら true、ネットがない・間に合わないなら false
+  if (cvReady()) return true;
+  if (cvState === 'failed' || !navigator.onLine) return false;
+  try {
+    setStatus('OpenCV.jsを読み込み中…（初回は少し時間がかかります）');
+    await Promise.race([loadCV(), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), waitMs))]);
+    return cvReady();
+  } catch (e) { cvState = 'failed'; return false; }
+}
+function resetMog() { if (mog) { try { mog.delete(); } catch (e) {} } mog = null; mogN = 0; }
+async function detectCVMode(vw, vh) {
+  if (!(await ensureCV(60000))) throw new Error('OpenCV.jsを読み込めません。ネットに接続するか、「おまかせ」「背景を覚えて探す」を使ってください');
+  return runCV(vw, vh);
+}
+function runCV(vw, vh) {
+  methodInfo = 'OpenCV.js（' + (src === pic ? 'GrabCut' : 'MOG2') + '）';
+  return src === pic ? cvGrabCut(vw, vh) : cvMog(vw, vh);
+}
+const mc = document.createElement('canvas'), mcx = mc.getContext('2d', { willReadFrequently: true });
+function cvMog(vw, vh) {
+  const W = 320, H = Math.max(8, Math.round(W * vh / vw));
+  mc.width = W; mc.height = H; mcx.drawImage(src, 0, 0, W, H);
+  const frame = cv.matFromImageData(mcx.getImageData(0, 0, W, H));
+  const mask = new cv.Mat(), k = cv.getStructuringElement(cv.MORPH_ELLIPSE, new cv.Size(5, 5));
+  const cnts = new cv.MatVector(), hier = new cv.Mat();
+  try {
+    if (!mog) { mog = new cv.BackgroundSubtractorMOG2(300, 24, false); mogN = 0; }
+    mog.apply(frame, mask); mogN++;
+    if (mogN < 12) { note = '背景を学習中…（カメラを動かさないでください）'; return null; }
+    cv.threshold(mask, mask, 200, 255, cv.THRESH_BINARY);
+    cv.morphologyEx(mask, mask, cv.MORPH_OPEN, k); cv.morphologyEx(mask, mask, cv.MORPH_CLOSE, k);
+    cv.findContours(mask, cnts, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+    let best = null, ba = 0;
+    for (let i = 0; i < cnts.size(); i++) { const c = cnts.get(i), a = cv.contourArea(c); if (a > ba) { ba = a; best = cv.boundingRect(c); } c.delete(); }
+    if (!best || ba < W * H * 0.002) return null;
+    return { x: best.x * vw / W, y: best.y * vh / H, w: best.width * vw / W, h: best.height * vh / H, score: Math.min(1, ba / (W * H * 0.05)), label: 'OpenCV' };
+  } finally { [frame, mask, k, cnts, hier].forEach(m => m.delete()); }
+}
+function cvGrabCut(vw, vh) {
   const W = 320, H = Math.round(W * vh / vw);
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(src, 0, 0, W, H);
-  // 初期の四角: ドラッグ指定があればそれ、なければ画面の90%
-  let rx = W * .05, ry = H * .05, rw = W * .9, rh = H * .9;
-  if (userRect) { rx = userRect.x * W / vw; ry = userRect.y * H / vh; rw = userRect.w * W / vw; rh = userRect.h * H / vh; }
+  mc.width = W; mc.height = H; mcx.drawImage(src, 0, 0, W, H);
+  let rx = W * .05, ry = H * .05, rw = W * .9, rh = H * .9; // 四角の指定がなければ、画面の90%
+  if (cvRect) { rx = cvRect.x * W / vw; ry = cvRect.y * H / vh; rw = cvRect.w * W / vw; rh = cvRect.h * H / vh; }
   rx = Math.max(1, Math.floor(rx)); ry = Math.max(1, Math.floor(ry));
   rw = Math.min(W - rx - 1, Math.floor(rw)); rh = Math.min(H - ry - 1, Math.floor(rh));
-  const rgba = cv.matFromImageData(cx.getImageData(0, 0, W, H));
+  const rgba = cv.matFromImageData(mcx.getImageData(0, 0, W, H));
   const rgb = new cv.Mat(), mask = new cv.Mat(), bgd = new cv.Mat(), fgd = new cv.Mat();
   try {
     cv.cvtColor(rgba, rgb, cv.COLOR_RGBA2RGB);
@@ -473,30 +1023,852 @@ async function detectCut(vw, vh) {
       if (v === 1 || v === 3) { colN[x]++; rowN[y]++; total++; }
     }
     if (total < W * H * 0.01) return null;
-    // 1%〜99%の範囲を使い、ちぎれた小さな破片（わらなど）に引っ張られないようにする
     const pct = (arr, f) => { let a = 0; const t = total * f; for (let i = 0; i < arr.length; i++) { a += arr[i]; if (a >= t) return i; } return arr.length - 1; };
     const x0 = pct(colN, .01), x1 = pct(colN, .99), y0 = pct(rowN, .01), y1 = pct(rowN, .99);
-    return { x: x0 * vw / W, y: y0 * vh / H, w: (x1 - x0) * vw / W, h: (y1 - y0) * vh / H, score: null, label: 'うさぎ（推定）' };
+    return { x: x0 * vw / W, y: y0 * vh / H, w: (x1 - x0) * vw / W, h: (y1 - y0) * vh / H, score: null, label: 'OpenCV（推定）' };
   } finally { [rgba, rgb, mask, bgd, fgd].forEach(m => m.delete()); }
 }
-// 画像上をドラッグして、うさぎの範囲を教える
-const toVideo = e => {
-  const b = ov.getBoundingClientRect(), k = Math.min(b.width / ov.width, b.height / ov.height);
-  return { x: (e.clientX - b.left - (b.width - ov.width * k) / 2) / k, y: (e.clientY - b.top - (b.height - ov.height * k) / 2) / k };
+
+// =====================================================================
+//  おまかせ（ネットがあってもなくても使える）
+//   ネットがあればOpenCV.js、なければ自動で「背景を覚えて探す」へ
+//   OpenCV.jsの読み込みが後から終わったら、そこから切り替わる
+// =====================================================================
+async function detectAuto(vw, vh) {
+  if (await ensureCV(8000)) { methodInfo = 'おまかせ: OpenCV.js'; return runCV(vw, vh); }
+  methodInfo = 'おまかせ: オフライン方式（背景を覚えて探す）';
+  if (src === pic) { note = '写真はオフラインだと背景の比較ができません。「色で探す」で、うさぎを囲んでください'; return null; }
+  bgAuto = true;
+  return detectBg(vw, vh);
+}
+
+// =====================================================================
+//  追跡（ByteTrack / BoT-SORT）と Kalman Filter
+//   検出された枠を、フレームをまたいでつなぎ、同じうさぎに同じ番号を付ける
+//   公式の実装（ByteTrack: Zhang+ 2022 / BoT-SORT: Aharon+ 2022）の手順どおりに作っている
+//   柵などで一時的に検出できなくても、動きから位置を予測して追い続ける（枠は点線）
+// =====================================================================
+const useTracker = () => $('tracker').value !== 'none';
+const lowThr = () => useTracker() ? Math.max(0.05, +$('score').value * 0.4) : +$('score').value; // 追跡中は低い信頼度の検出も集める
+let TR = null, targetId = null, kfp = null, candList = [], candSet = false;
+
+// ---- 未来予測用: 位置と速さを1次元ずつ推定する Kalman Filter（等速モデル）----
+class Kf1 {
+  constructor(z, p0, pv) { this.x = z; this.v = 0; this.P = [[p0, 0], [0, pv]]; } // pv: 速さの最初の不確かさ（分散）
+  predict(dt, q) {
+    const P = this.P; this.x += this.v * dt;
+    const p00 = P[0][0] + dt * (P[0][1] + P[1][0]) + dt * dt * P[1][1] + q * dt * dt * dt / 3;
+    const p01 = P[0][1] + dt * P[1][1] + q * dt * dt / 2, p10 = P[1][0] + dt * P[1][1] + q * dt * dt / 2;
+    this.P = [[p00, p01], [p10, P[1][1] + q * dt]];
+  }
+  update(z, r) {
+    const P = this.P, S = P[0][0] + r, k0 = P[0][0] / S, k1 = P[1][0] / S, y = z - this.x;
+    this.x += k0 * y; this.v += k1 * y;
+    this.P = [[P[0][0] - k0 * P[0][0], P[0][1] - k0 * P[0][1]], [P[1][0] - k1 * P[0][0], P[1][1] - k1 * P[0][1]]];
+  }
+  varAt(h, q) { const P = this.P; return Math.max(0, P[0][0] + h * (P[0][1] + P[1][0]) + h * h * P[1][1] + q * h * h * h / 3); }
+}
+const KQ = 0.02, KR = 0.015 * 0.015, clamp01 = v => Math.max(0, Math.min(1, v));
+function kalmanStep(p, now) {
+  const t = now / 1000;
+  if (p) {
+    if (!kfp || t - kfp.t > 3) kfp = { x: new Kf1(p.cx, KR, 0.3 * 0.3), y: new Kf1(p.cy, KR, 0.3 * 0.3), t };
+    else {
+      const dt = Math.max(0.001, t - kfp.t);
+      kfp.x.predict(dt, KQ); kfp.y.predict(dt, KQ); kfp.x.update(p.cx, KR); kfp.y.update(p.cy, KR); kfp.t = t;
+    }
+  } else if (kfp) { // 見えない間は、予測だけ進める
+    const dt = Math.max(0.001, t - kfp.t);
+    if (dt > 1.5) { kfp = null; return null; }
+    kfp.x.predict(dt, KQ); kfp.y.predict(dt, KQ); kfp.t = t;
+  }
+  if (!kfp) return null;
+  const h = +$('horizon').value;
+  speed = Math.hypot(kfp.x.v, kfp.y.v);
+  return { cx: clamp01(kfp.x.x + kfp.x.v * h), cy: clamp01(kfp.y.x + kfp.y.v * h),
+           sx: Math.sqrt(kfp.x.varAt(h, KQ)), sy: Math.sqrt(kfp.y.varAt(h, KQ)) };
+}
+
+// ---- 小さな行列の道具 ----
+const zeros = (r, c) => Array.from({ length: r }, () => new Array(c).fill(0));
+const eye = n => { const m = zeros(n, n); for (let i = 0; i < n; i++) m[i][i] = 1; return m; };
+const diag = v => { const m = zeros(v.length, v.length); v.forEach((x, i) => { m[i][i] = x; }); return m; };
+const mmul = (A, B) => { const C = zeros(A.length, B[0].length); for (let i = 0; i < A.length; i++) for (let k = 0; k < B.length; k++) { const a = A[i][k]; if (a) for (let j = 0; j < B[0].length; j++) C[i][j] += a * B[k][j]; } return C; };
+const mT = A => A[0].map((_, j) => A.map(r => r[j]));
+function minv(A) { // ガウス・ジョルダン法
+  const n = A.length, M = A.map((r, i) => [...r, ...eye(n)[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    const d = M[c][c]; for (let j = 0; j < 2 * n; j++) M[c][j] /= d;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c]; if (f) for (let j = 0; j < 2 * n; j++) M[r][j] -= f * M[c][j]; }
+  }
+  return M.map(r => r.slice(n));
+}
+
+// ---- Kalman Filter（8次元: 位置4つ + その速さ4つ。1フレームを1単位時間とする）----
+//   'xyah'（ByteTrack）: 中心x, 中心y, 縦横比, 高さ    'xywh'（BoT-SORT）: 中心x, 中心y, 幅, 高さ
+class KalmanFilter {
+  constructor(kind) {
+    this.kind = kind; this.wp = 1 / 20; this.wv = 1 / 160;
+    this.F = eye(8); for (let i = 0; i < 4; i++) this.F[i][4 + i] = 1;
+  }
+  z(d) { return this.kind === 'xyah' ? [d.x + d.w / 2, d.y + d.h / 2, d.w / d.h, d.h] : [d.x + d.w / 2, d.y + d.h / 2, d.w, d.h]; }
+  initiate(z) {
+    const { wp, wv } = this, mean = [...z, 0, 0, 0, 0];
+    const s = this.kind === 'xyah'
+      ? [2 * wp * z[3], 2 * wp * z[3], 1e-2, 2 * wp * z[3], 10 * wv * z[3], 10 * wv * z[3], 1e-5, 10 * wv * z[3]]
+      : [2 * wp * z[2], 2 * wp * z[3], 2 * wp * z[2], 2 * wp * z[3], 10 * wv * z[2], 10 * wv * z[3], 10 * wv * z[2], 10 * wv * z[3]];
+    return { mean, cov: diag(s.map(v => v * v)) };
+  }
+  predict(mean, cov) {
+    const { wp, wv } = this, m = mean;
+    const s = this.kind === 'xyah'
+      ? [wp * m[3], wp * m[3], 1e-2, wp * m[3], wv * m[3], wv * m[3], 1e-5, wv * m[3]]
+      : [wp * m[2], wp * m[3], wp * m[2], wp * m[3], wv * m[2], wv * m[3], wv * m[2], wv * m[3]];
+    const Q = diag(s.map(v => v * v));
+    const nm = this.F.map(r => r.reduce((a, v, j) => a + v * m[j], 0));
+    const nc = mmul(mmul(this.F, cov), mT(this.F)).map((r, i) => r.map((v, j) => v + Q[i][j]));
+    return { mean: nm, cov: nc };
+  }
+  project(mean, cov) {
+    const { wp } = this, m = mean;
+    const s = this.kind === 'xyah' ? [wp * m[3], wp * m[3], 1e-1, wp * m[3]] : [wp * m[2], wp * m[3], wp * m[2], wp * m[3]];
+    const R = diag(s.map(v => v * v));
+    return { mean: m.slice(0, 4), cov: cov.slice(0, 4).map((r, i) => r.slice(0, 4).map((v, j) => v + R[i][j])) };
+  }
+  update(mean, cov, z) {
+    const pr = this.project(mean, cov), S = pr.cov, K = mmul(cov.map(r => r.slice(0, 4)), minv(S)); // K = P Hᵀ S⁻¹
+    const y = z.map((v, i) => v - pr.mean[i]);
+    const nm = mean.map((v, i) => v + K[i].reduce((a, k, j) => a + k * y[j], 0));
+    const KSK = mmul(mmul(K, S), mT(K));
+    return { mean: nm, cov: cov.map((r, i) => r.map((v, j) => v - KSK[i][j])) };
+  }
+}
+
+// ---- ハンガリー法（最小コストの割り当て）----
+function hungarian(a) {
+  const n = a.length, u = Array(n + 1).fill(0), v = Array(n + 1).fill(0), p = Array(n + 1).fill(0), way = Array(n + 1).fill(0);
+  for (let i = 1; i <= n; i++) {
+    p[0] = i; let j0 = 0; const minvv = Array(n + 1).fill(Infinity), used = Array(n + 1).fill(false);
+    do {
+      used[j0] = true; const i0 = p[j0]; let delta = Infinity, j1 = 0;
+      for (let j = 1; j <= n; j++) if (!used[j]) {
+        const cur = a[i0 - 1][j - 1] - u[i0] - v[j];
+        if (cur < minvv[j]) { minvv[j] = cur; way[j] = j0; }
+        if (minvv[j] < delta) { delta = minvv[j]; j1 = j; }
+      }
+      for (let j = 0; j <= n; j++) if (used[j]) { u[p[j]] += delta; v[j] -= delta; } else minvv[j] -= delta;
+      j0 = j1;
+    } while (p[j0] !== 0);
+    do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+  }
+  const row = Array(n).fill(-1);
+  for (let j = 1; j <= n; j++) if (p[j]) row[p[j] - 1] = j - 1;
+  return row;
+}
+function assignMin(nT, nD, cost, thr) {
+  const all = n => [...Array(n).keys()];
+  if (!nT || !nD) return { pairs: [], uT: all(nT), uD: all(nD) };
+  const n = Math.max(nT, nD), a = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i < nT && j < nD) ? cost(i, j) : 1e3));
+  const row = hungarian(a), pairs = [], mt = new Set(), md = new Set();
+  for (let i = 0; i < nT; i++) { const j = row[i]; if (j >= 0 && j < nD && a[i][j] <= thr) { pairs.push([i, j]); mt.add(i); md.add(j); } }
+  return { pairs, uT: all(nT).filter(i => !mt.has(i)), uD: all(nD).filter(j => !md.has(j)) };
+}
+function iouBox(a, b) {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  if (w <= 0 || h <= 0) return 0;
+  const i = w * h; return i / (a.w * a.h + b.w * b.h - i);
+}
+const normV = e => { let s = 0; for (let i = 0; i < e.length; i++) s += e[i] * e[i]; s = Math.sqrt(s) || 1; for (let i = 0; i < e.length; i++) e[i] /= s; return e; };
+const cosV = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+
+// ---- 追跡1つ分（STrack）----
+class STrack {
+  constructor(det, kf, emb) {
+    this.det = det; this.kf = kf; this.score = det.score; this.label = det.label;
+    this.mean = null; this.cov = null; this.state = 'new'; this.activated = false; this.id = 0; this.frame = 0; this.startFrame = 0; this.len = 0;
+    this.smooth = null; this.setEmb(emb);
+  }
+  setEmb(e) { // 見た目の特徴: 移動平均（0.9）で滑らかにする
+    if (!e) return;
+    if (!this.smooth) this.smooth = Float64Array.from(e);
+    else { for (let i = 0; i < e.length; i++) this.smooth[i] = 0.9 * this.smooth[i] + 0.1 * e[i]; normV(this.smooth); }
+  }
+  box() {
+    const m = this.mean, h = m[3], w = this.kf.kind === 'xyah' ? m[2] * h : m[2];
+    return { x: m[0] - w / 2, y: m[1] - h / 2, w, h };
+  }
+  activate(id, f) { const s = this.kf.initiate(this.kf.z(this.det)); this.mean = s.mean; this.cov = s.cov; this.id = id; this.len = 0; this.state = 'tracked'; this.activated = f === 1; this.frame = f; this.startFrame = f; }
+  fuse(d, f) { const s = this.kf.update(this.mean, this.cov, this.kf.z(d.det)); this.mean = s.mean; this.cov = s.cov; this.score = d.score; this.label = d.label; this.setEmb(d.smooth); this.state = 'tracked'; this.activated = true; this.frame = f; }
+  update(d, f) { this.fuse(d, f); this.len++; }
+  reActivate(d, f) { this.fuse(d, f); this.len = 0; }
+}
+// ---- 追跡全体（ByteTrack / BoT-SORT）----
+//   BoT-SORT は ByteTrack に、(1) xywh の Kalman Filter、(2) カメラの動きの補正（GMC）、(3) 見た目の特徴（ReID）との合成コスト を足したもの
+class MOT {
+  constructor(kind) { this.kind = kind; this.kf = new KalmanFilter(kind === 'bot' ? 'xywh' : 'xyah'); this.tracked = []; this.lost = []; this.frame = 0; this.nextId = 1; }
+  alive() { return this.tracked.concat(this.lost); }
+  get tracks() { return this.alive(); }
+  multiPredict(list) {
+    for (const t of list) {
+      const m = t.mean.slice(); if (t.state !== 'tracked') { m[6] = 0; m[7] = 0; } // 見えない間は、大きさの変化を止める
+      const s = this.kf.predict(m, t.cov); t.mean = s.mean; t.cov = s.cov;
+    }
+  }
+  gmc(list, H) { // カメラの動きの補正: 平均と共分散を変換する（BoT-SORTの multi_gmc）
+    const R = [[H[0][0], H[0][1]], [H[1][0], H[1][1]]], R8 = zeros(8, 8);
+    for (let b = 0; b < 4; b++) for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) R8[2 * b + i][2 * b + j] = R[i][j];
+    const R8T = mT(R8);
+    for (const t of list) {
+      const nm = R8.map(r => r.reduce((a, v, j) => a + v * t.mean[j], 0)); nm[0] += H[0][2]; nm[1] += H[1][2];
+      t.mean = nm; t.cov = mmul(mmul(R8, t.cov), R8T);
+    }
+  }
+  update(dets, o) { // dets: [{x,y,w,h,score,label,emb}]、o: {high, low, newThr, maxLost, H}
+    const f = ++this.frame, kf = this.kf, bot = this.kind === 'bot';
+    const hi = [], lo = [];
+    for (const d of dets) { const T = new STrack(d, kf, d.emb); if (d.score >= o.high) hi.push(T); else if (d.score >= o.low) lo.push(T); }
+    const unconfirmed = this.tracked.filter(t => !t.activated), tracked = this.tracked.filter(t => t.activated);
+    const pool = tracked.concat(this.lost);
+    this.multiPredict(pool);
+    if (bot && o.H) { this.gmc(pool, o.H); this.gmc(unconfirmed, o.H); }
+    const act = [], refind = [], lostNow = [], removed = [];
+    // 1段階目: 信頼度の高い検出と、追跡中＋隠れている追跡をつなぐ
+    const fuseScore = (iou, s) => 1 - iou * s;
+    const embCost = (tr, d, iouDist) => { // BoT-SORT: 見た目の距離（コサイン距離 / 2）。遠すぎる組・似ていない組は 1
+      if (!tr.smooth || !d.smooth) return 1;
+      let e = (1 - cosV(tr.smooth, d.smooth)) / 2; if (e > 0.25) e = 1; if (iouDist > 0.5) e = 1; return e;
+    };
+    const c1 = (i, j) => {
+      const id = 1 - iouBox(pool[i].box(), hi[j].det), fused = fuseScore(1 - id, hi[j].score);
+      return bot ? Math.min(fused, embCost(pool[i], hi[j], id)) : fused;
+    };
+    const a1 = assignMin(pool.length, hi.length, c1, 0.8);
+    for (const [i, j] of a1.pairs) { const t = pool[i]; if (t.state === 'tracked') { t.update(hi[j], f); act.push(t); } else { t.reActivate(hi[j], f); refind.push(t); } }
+    // 2段階目（ByteTrackの工夫）: 取りこぼした追跡中の枠を、信頼度の低い検出につなぐ
+    const rem = a1.uT.map(i => pool[i]).filter(t => t.state === 'tracked');
+    const a2 = assignMin(rem.length, lo.length, (i, j) => 1 - iouBox(rem[i].box(), lo[j].det), 0.5);
+    for (const [i, j] of a2.pairs) { const t = rem[i]; if (t.state === 'tracked') { t.update(lo[j], f); act.push(t); } else { t.reActivate(lo[j], f); refind.push(t); } }
+    for (const i of a2.uT) { const t = rem[i]; if (t.state !== 'lost') { t.state = 'lost'; lostNow.push(t); } }
+    // 確定前の追跡（unconfirmed）と、まだ余っている高信頼の検出
+    const dLeft = a1.uD.map(j => hi[j]);
+    const c3 = (i, j) => { const id = 1 - iouBox(unconfirmed[i].box(), dLeft[j].det), fused = fuseScore(1 - id, dLeft[j].score); return bot ? Math.min(fused, embCost(unconfirmed[i], dLeft[j], id)) : fused; };
+    const a3 = assignMin(unconfirmed.length, dLeft.length, c3, 0.7);
+    for (const [i, j] of a3.pairs) { unconfirmed[i].update(dLeft[j], f); act.push(unconfirmed[i]); }
+    for (const i of a3.uT) { unconfirmed[i].state = 'removed'; removed.push(unconfirmed[i]); }
+    // 新しい追跡
+    for (const j of a3.uD) { const t = dLeft[j]; if (t.score < o.newThr) continue; t.activate(this.nextId++, f); act.push(t); }
+    // 隠れたまま長いものは消す
+    for (const t of this.lost) if (f - t.frame > o.maxLost) { t.state = 'removed'; removed.push(t); }
+    const rm = new Set(removed);
+    let tr = this.tracked.filter(t => t.state === 'tracked');
+    const add = l => { for (const t of l) if (!tr.includes(t)) tr.push(t); };
+    add(act); add(refind);
+    const trs = new Set(tr);
+    this.lost = this.lost.filter(t => !trs.has(t) && !rm.has(t)); for (const t of lostNow) if (!rm.has(t) && !this.lost.includes(t)) this.lost.push(t);
+    this.tracked = tr;
+  }
+}
+// 追う相手（うさぎ）を選ぶ: いま追っている番号を優先。隠れている間に、近くで確かな追跡が現れたら、そちらへ移る
+function pickTarget(tr) {
+  const list = tr.alive().filter(t => t.state !== 'removed');
+  let t = list.find(x => x.id === targetId);
+  if (t && t.state === 'lost') {
+    const b = t.box(), c = list.filter(x => x !== t && x.state === 'tracked' && x.activated && x.len >= 2 && Math.hypot(x.box().x - b.x, x.box().y - b.y) < 3 * Math.max(b.w, b.h)).sort((a, c2) => c2.len - a.len);
+    if (c.length) { t = c[0]; targetId = t.id; }
+  }
+  if (!t) {
+    const rank = x => (x.state === 'tracked' && x.activated ? 2 : x.state === 'tracked' ? 1 : 0);
+    const c = list.sort((a, b) => rank(b) - rank(a) || b.len * b.score - a.len * a.score);
+    t = c[0] || null; targetId = t ? t.id : null;
+  }
+  return t;
+}
+
+// ---- BoT-SORT: カメラの動きの補正（GMC）----
+//   公式の sparseOptFlow と同じ手順: 特徴点（Shi-Tomasi）→ ピラミッドLK（Lucas-Kanade）で追跡 → RANSACで相似変換を推定
+const GW = 224;
+const gmcCv = document.createElement('canvas'), gmcX = gmcCv.getContext('2d', { willReadFrequently: true });
+let gmcPrev = null;
+function gmcGray(vw, vh) {
+  const w = GW, h = Math.max(16, Math.round(GW * vh / vw)); gmcCv.width = w; gmcCv.height = h; gmcX.drawImage(src, 0, 0, w, h);
+  const d = gmcX.getImageData(0, 0, w, h).data, g = new Float32Array(w * h);
+  for (let i = 0; i < g.length; i++) g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  return { g, w, h };
+}
+function gmcPyr(img, levels) {
+  const L = [img];
+  for (let l = 1; l < levels; l++) {
+    const p = L[l - 1], w = p.w >> 1, h = p.h >> 1, g = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) g[y * w + x] = (p.g[2 * y * p.w + 2 * x] + p.g[2 * y * p.w + 2 * x + 1] + p.g[(2 * y + 1) * p.w + 2 * x] + p.g[(2 * y + 1) * p.w + 2 * x + 1]) / 4;
+    L.push({ g, w, h });
+  }
+  for (const im of L) { // 勾配
+    const { g, w, h } = im; im.ix = new Float32Array(w * h); im.iy = new Float32Array(w * h);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; im.ix[i] = (g[i + 1] - g[i - 1]) / 2; im.iy[i] = (g[i + w] - g[i - w]) / 2; }
+  }
+  return L;
+}
+function shiTomasi(im, mask, maxN, quality, minDist) { // 追跡しやすい点（角）を選ぶ
+  const { w, h, ix, iy } = im, lam = new Float32Array(w * h);
+  let mx = 0;
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    let a = 0, b = 0, c = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const i = (y + dy) * w + x + dx; a += ix[i] * ix[i]; b += ix[i] * iy[i]; c += iy[i] * iy[i]; }
+    const l = (a + c) / 2 - Math.sqrt(((a - c) / 2) ** 2 + b * b); lam[y * w + x] = l; if (l > mx) mx = l;
+  }
+  const cand = [];
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    const i = y * w + x, l = lam[i];
+    if (l < quality * mx || !mask[i]) continue;
+    if (l >= lam[i - 1] && l >= lam[i + 1] && l >= lam[i - w] && l >= lam[i + w]) cand.push([l, x, y]);
+  }
+  cand.sort((a, b) => b[0] - a[0]);
+  const cs = Math.max(1, minDist), gw = Math.ceil(w / cs), occ = new Uint8Array(gw * Math.ceil(h / cs)), pts = [];
+  for (const [, x, y] of cand) {
+    const cx = (x / cs) | 0, cy = (y / cs) | 0; let ok = true;
+    for (let dy = -1; dy <= 1 && ok; dy++) for (let dx = -1; dx <= 1; dx++) { const X = cx + dx, Y = cy + dy; if (X >= 0 && Y >= 0 && X < gw && occ[Y * gw + X]) { ok = false; break; } }
+    if (!ok) continue; occ[cy * gw + cx] = 1; pts.push([x, y]); if (pts.length >= maxN) break;
+  }
+  return pts;
+}
+const bil = (im, arr, x, y) => { // 双一次補間
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, w = im.w, i = y0 * w + x0;
+  return arr[i] * (1 - fx) * (1 - fy) + arr[i + 1] * fx * (1 - fy) + arr[i + w] * (1 - fx) * fy + arr[i + w + 1] * fx * fy;
 };
-let dragFrom = null;
-ov.addEventListener('pointerdown', e => { if (src !== pic || pic.hidden) return; dragFrom = toVideo(e); ov.setPointerCapture(e.pointerId); });
-ov.addEventListener('pointermove', e => {
-  if (!dragFrom) return; const q = toVideo(e);
-  dragRect = { x: Math.min(dragFrom.x, q.x), y: Math.min(dragFrom.y, q.y), w: Math.abs(q.x - dragFrom.x), h: Math.abs(q.y - dragFrom.y) };
-  draw(ov.width, ov.height);
+function lkTrack(A, B, pts, r, iters) { // ピラミッド型のLucas-Kanade。戻り値: 各点の移動量（失敗は null）
+  const out = [], L = A.length;
+  for (const [px, py] of pts) {
+    let gx = 0, gy = 0, ok = true, err = 0;
+    for (let l = L - 1; l >= 0 && ok; l--) {
+      const a = A[l], b = B[l], x = px / (1 << l), y = py / (1 << l);
+      let vx = 0, vy = 0;
+      for (let it = 0; it < iters; it++) {
+        let g11 = 0, g12 = 0, g22 = 0, b1 = 0, b2 = 0, n = 0, e = 0;
+        for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+          const ax = x + dx, ay = y + dy, bx = ax + gx + vx, by = ay + gy + vy;
+          if (ax < 1 || ay < 1 || ax >= a.w - 2 || ay >= a.h - 2 || bx < 1 || by < 1 || bx >= b.w - 2 || by >= b.h - 2) continue;
+          const ixv = bil(a, a.ix, ax, ay), iyv = bil(a, a.iy, ax, ay), t = bil(a, a.g, ax, ay) - bil(b, b.g, bx, by);
+          g11 += ixv * ixv; g12 += ixv * iyv; g22 += iyv * iyv; b1 += t * ixv; b2 += t * iyv; e += Math.abs(t); n++;
+        }
+        const det = g11 * g22 - g12 * g12;
+        if (n < (2 * r + 1) ** 2 * 0.6 || det < 1e-3 * (g11 + g22) ** 2 || det < 1e-6) { ok = false; break; }
+        const dx = (g22 * b1 - g12 * b2) / det, dy = (g11 * b2 - g12 * b1) / det;
+        vx += dx; vy += dy; err = e / n;
+        if (Math.abs(dx) < 0.03 && Math.abs(dy) < 0.03) break;
+      }
+      gx += vx; gy += vy; if (l > 0) { gx *= 2; gy *= 2; }
+      if (err > 25) ok = false;
+    }
+    out.push(ok ? [gx, gy] : null);
+  }
+  return out;
+}
+function fitSim(P, Q) { // 相似変換（拡大・回転・平行移動）を最小二乗で求める: q = a·p + t（aは複素数）
+  const n = P.length; let mpx = 0, mpy = 0, mqx = 0, mqy = 0;
+  for (let i = 0; i < n; i++) { mpx += P[i][0]; mpy += P[i][1]; mqx += Q[i][0]; mqy += Q[i][1]; }
+  mpx /= n; mpy /= n; mqx /= n; mqy /= n;
+  let nr = 0, ni = 0, de = 0;
+  for (let i = 0; i < n; i++) { const px = P[i][0] - mpx, py = P[i][1] - mpy, qx = Q[i][0] - mqx, qy = Q[i][1] - mqy; nr += px * qx + py * qy; ni += px * qy - py * qx; de += px * px + py * py; }
+  if (de < 1e-9) return null;
+  const ar = nr / de, ai = ni / de;
+  return [[ar, -ai, mqx - (ar * mpx - ai * mpy)], [ai, ar, mqy - (ai * mpx + ar * mpy)]];
+}
+function ransacSim(P, Q, thr, iters) {
+  const n = P.length; if (n < 5) return null;
+  let best = null, bestN = 0, seed = 12345; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const inl = H => { const o = []; for (let i = 0; i < n; i++) { const ex = H[0][0] * P[i][0] + H[0][1] * P[i][1] + H[0][2] - Q[i][0], ey = H[1][0] * P[i][0] + H[1][1] * P[i][1] + H[1][2] - Q[i][1]; if (ex * ex + ey * ey < thr * thr) o.push(i); } return o; };
+  for (let k = 0; k < iters; k++) {
+    const i = (rnd() * n) | 0, j = (rnd() * n) | 0; if (i === j || Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) < 8) continue;
+    const H = fitSim([P[i], P[j]], [Q[i], Q[j]]); if (!H) continue;
+    const s = Math.hypot(H[0][0], H[1][0]); if (s < 0.5 || s > 2) continue;
+    const o = inl(H); if (o.length > bestN) { bestN = o.length; best = o; }
+  }
+  if (!best || bestN < Math.max(5, n * 0.3)) return null;
+  const H = fitSim(best.map(i => P[i]), best.map(i => Q[i]));
+  return H ? { H, inliers: bestN } : null;
+}
+function gmcEstimate(vw, vh, dets) { // 前のフレームから今のフレームへの、画面全体の動き（2×3の行列）。分からなければ null
+  const cur = gmcGray(vw, vh), pyr = gmcPyr(cur, 4), prev = gmcPrev; gmcPrev = { pyr, w: cur.w, h: cur.h };
+  if (!prev || prev.w !== cur.w || prev.h !== cur.h) return null;
+  const { w, h } = cur, mask = new Uint8Array(w * h);
+  for (let y = Math.floor(h * 0.02); y < Math.ceil(h * 0.98); y++) for (let x = Math.floor(w * 0.02); x < Math.ceil(w * 0.98); x++) mask[y * w + x] = 1;
+  const k = w / vw; // 動いている物（うさぎ）の中は、特徴点に使わない
+  for (const d of dets || []) for (let y = Math.max(0, Math.floor(d.y * k)); y < Math.min(h, Math.ceil((d.y + d.h) * k)); y++) for (let x = Math.max(0, Math.floor(d.x * k)); x < Math.min(w, Math.ceil((d.x + d.w) * k)); x++) mask[y * w + x] = 0;
+  const pts = shiTomasi(prev.pyr[0], mask, 300, 0.01, 4); if (pts.length < 8) return null;
+  const fl = lkTrack(prev.pyr, pyr, pts, 4, 10), P = [], Q = [];
+  pts.forEach((p, i) => { if (fl[i]) { P.push(p); Q.push([p[0] + fl[i][0], p[1] + fl[i][1]]); } });
+  if (P.length < 8) return null;
+  // 公式と同じ: 動きの平均から大きく外れた点は捨てる
+  const mdx = P.reduce((s, p, i) => s + Q[i][0] - p[0], 0) / P.length, mdy = P.reduce((s, p, i) => s + Q[i][1] - p[1], 0) / P.length;
+  const keep = P.map((p, i) => i).filter(i => Math.abs(Q[i][0] - P[i][0] - mdx) < 0.25 * w && Math.abs(Q[i][1] - P[i][1] - mdy) < 0.25 * h);
+  const r = ransacSim(keep.map(i => P[i]), keep.map(i => Q[i]), 2, 250);
+  if (!r) return null;
+  const H = r.H; return [[H[0][0], H[0][1], H[0][2] / k], [H[1][0], H[1][1], H[1][2] / k]];
+}
+
+// ---- BoT-SORT: 見た目の特徴（ReID）----
+//   MobileNet（TensorFlow.js）の特徴ベクトルを使う。使えないとき（オフラインなど）は、色の分布で代わりにする
+let mnet = null, mnetFail = false;
+async function getMnet() {
+  if (mnet) return mnet; if (mnetFail || !window.mobilenet) return null;
+  try { mnet = await mobilenet.load({ version: 1, alpha: 1.0 }); } catch (e) { mnetFail = true; }
+  return mnet;
+}
+const rc = document.createElement('canvas'); rc.width = rc.height = 224; const rcx = rc.getContext('2d');
+function embColor(d, g, vw, vh) { // 枠の中の色の分布
+  const e = new Float32Array(NB), k = CW / vw, ky = g.ch / vh;
+  const x0 = Math.max(0, Math.floor(d.x * k)), x1 = Math.min(CW, Math.ceil((d.x + d.w) * k)), y0 = Math.max(0, Math.floor(d.y * ky)), y1 = Math.min(g.ch, Math.ceil((d.y + d.h) * ky));
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * CW + x) * 4; e[binOf(g.d[i], g.d[i + 1], g.d[i + 2])]++; }
+  return normV(e);
+}
+async function embedDets(dets, high, vw, vh) {
+  const mode = $('reid').value; if (mode === 'off') return 'なし';
+  let useNet = mode !== 'color' ? await getMnet() : null, g = null, used = useNet ? 'MobileNet' : '色';
+  let n = 0;
+  for (const d of dets) {
+    if (d.score < high || n >= 8) continue; n++;
+    if (useNet) {
+      rcx.drawImage(src, Math.max(0, d.x), Math.max(0, d.y), Math.max(2, d.w), Math.max(2, d.h), 0, 0, 224, 224);
+      const t = useNet.infer(rc, true), v = await t.data(); t.dispose(); d.emb = normV(Float32Array.from(v));
+    } else { g = g || grabSmall(vw, vh); d.emb = embColor(d, g, vw, vh); }
+  }
+  return used;
+}
+let fpsEst = 10, lastTrackT = 0;
+async function trackStep(list, now, vw, vh) {
+  const kind = $('tracker').value;
+  if (!TR || TR.kind !== kind) { TR = new MOT(kind); targetId = null; }
+  if (lastTrackT) { const dt = (now - lastTrackT) / 1000; if (dt > 0.01 && dt < 2) fpsEst = fpsEst * 0.8 + (1 / dt) * 0.2; } lastTrackT = now;
+  const high = +$('score').value, low = lowThr();
+  const dets = list.map(d => ({ ...d, score: d.score == null ? 0.9 : d.score }));
+  let H = null, reid = '';
+  if (kind === 'bot') { H = src === video ? gmcEstimate(vw, vh, dets) : null; reid = await embedDets(dets, high, vw, vh); }
+  TR.update(dets, { high, low, newThr: Math.min(0.95, high + 0.1), maxLost: Math.max(10, Math.min(60, Math.round(fpsEst * 2.5))), H });
+  if (kind === 'bot') trackInfo = `BoT-SORT（ReID: ${reid}・カメラ補正: ${H ? 'あり' : 'なし'}）`; else trackInfo = 'ByteTrack';
+  const t = pickTarget(TR);
+  if (!t) return null;
+  const lostNow = t.state === 'lost', b = t.box();
+  return { ...b, score: lostNow ? null : t.score, label: `${t.label} #${t.id}${lostNow ? '（予測）' : ''}`, predicted: lostNow, trackId: t.id };
+}
+let trackInfo = '';
+function resetTracking() { TR = null; targetId = null; kfp = null; gmcPrev = null; lastTrackT = 0; }
+function updateTrackHint() {
+  const T = { none: 'つなぎません。1フレームごとに、いちばん確かな検出を使います。',
+    byte: 'ByteTrack: 信頼度の低い検出も使う2段階の割り当てで、隠れかけたうさぎを見失いにくくします。柵などで検出できない間も、8次元のKalman Filterで位置を予測して追い続けます（枠は点線）。',
+    bot: 'BoT-SORT: ByteTrackに、カメラの動きの補正（特徴点の追跡で画面全体の動きを推定）と、見た目の特徴（ReID）との合成コストを足した方式です。カメラが揺れるときや、うさぎが複数いるときに向きます。' };
+  const P = { linear: '直近の動きから、まっすぐ進むと考えて予測します。',
+    kalman: '位置と速さを同時に推定して、ノイズを抑えた予測にします。予測の丸の大きさは、不確かさです。' };
+  $('trackHint').textContent = T[$('tracker').value] + ' ／ ' + P[$('predictor').value];
+}
+['tracker', 'predictor', 'reid'].forEach(id => $(id).addEventListener('change', () => { resetTracking(); updateTrackHint(); reanalyze(); }));
+updateTrackHint();
+
+// =====================================================================
+//  YOLO / RT-DETR で探す（ONNX Runtime Web）
+//   YOLOv5 / v8 / v10 / YOLO11 と、RT-DETR の .onnx を、ブラウザの中で動かす
+//   モデルは「ファイルを選ぶ」か「URL」で渡す（自作のうさぎ専用モデルも可）
+// =====================================================================
+const ORT_VER = '1.20.1';
+const COCO = 'person,bicycle,car,motorcycle,airplane,bus,train,truck,boat,traffic light,fire hydrant,stop sign,parking meter,bench,bird,cat,dog,horse,sheep,cow,elephant,bear,zebra,giraffe,backpack,umbrella,handbag,tie,suitcase,frisbee,skis,snowboard,sports ball,kite,baseball bat,baseball glove,skateboard,surfboard,tennis racket,bottle,wine glass,cup,fork,knife,spoon,bowl,banana,apple,sandwich,orange,broccoli,carrot,hot dog,pizza,donut,cake,chair,couch,potted plant,bed,dining table,toilet,tv,laptop,mouse,remote,keyboard,cell phone,microwave,oven,toaster,sink,refrigerator,book,clock,vase,scissors,teddy bear,hair drier,toothbrush'.split(',');
+const OIV7_KEY = { 7: 'Animal', 96: 'Cat', 160: 'Dog', 235: 'Hamster', 246: 'Hedgehog', 321: 'Mammal', 343: 'Mouse', 402: 'Porcupine', 411: 'Rabbit', 488: 'Squirrel' };
+const HF = 'https://huggingface.co/';
+const RECOMMEND = {
+  yolo: [['YOLOv8n（公式80クラス・12.8MB）', HF + 'Quazim0t0/yolov8-onnx/resolve/main/yolov8n.onnx'],
+         ['YOLO11n（公式80クラス・10.7MB）', HF + 'Quazim0t0/yolov8-onnx/resolve/main/yolo11n.onnx']],
+  rtdetr: [['RT-DETR r34vd 量子化（公式80クラス・33MB）', HF + 'onnx-community/rtdetr_r34vd/resolve/main/onnx/model_quantized.onnx'],
+           ['RT-DETR r34vd（公式80クラス・128MB）', HF + 'onnx-community/rtdetr_r34vd/resolve/main/onnx/model.onnx']]
+};
+const newSlot = () => ({ buf: null, key: '', fname: '', url: '', names: '', sess: null, skey: '', eps: [], ms: 0 });
+const ONNX = { yolo: newSlot(), rtdetr: newSlot() };
+const isOnnx = () => $('mode').value === 'yolo' || $('mode').value === 'rtdetr';
+const resetOnnx = () => { ONNX.yolo.sess = ONNX.rtdetr.sess = null; };
+const yc = document.createElement('canvas'), ycx = yc.getContext('2d', { willReadFrequently: true });
+function syncOnnxUi() { // 選んでいる方式（YOLO / RT-DETR）のモデル設定を、画面に出す
+  const m = $('mode').value; $('yoloBox').hidden = !isOnnx(); if (!isOnnx()) return;
+  const f = ONNX[m];
+  $('yoloFamily').textContent = m === 'yolo' ? 'YOLO' : 'RT-DETR';
+  $('yoloFileName').textContent = f.fname; $('yoloUrl').value = f.url; $('yoloNames').value = f.names;
+  $('modelPick').innerHTML = '<option value="">おすすめのモデルから選ぶ…</option>' + RECOMMEND[m].map(([l, u]) => `<option value="${u}">${l}</option>`).join('');
+}
+$('yoloFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f || !isOnnx()) return;
+  const s = ONNX[$('mode').value];
+  s.buf = await f.arrayBuffer(); s.key = 'file:' + f.name + ':' + f.size; s.sess = null; s.fname = f.name; s.url = '';
+  syncOnnxUi(); reanalyze();
 });
-ov.addEventListener('pointerup', () => {
-  if (!dragFrom) return; dragFrom = null;
-  if (dragRect && dragRect.w > 30 && dragRect.h > 30) { userRect = dragRect; analyze(); }
-  dragRect = null;
+$('yoloUrl').addEventListener('change', () => {
+  if (!isOnnx()) return;
+  const s = ONNX[$('mode').value]; s.url = $('yoloUrl').value.trim(); s.buf = null; s.key = ''; s.sess = null; s.fname = '';
+  $('yoloFileName').textContent = ''; reanalyze();
 });
-ov.addEventListener('dblclick', () => { if (src === pic) { userRect = null; analyze(); } });
+$('modelPick').addEventListener('change', () => {
+  const u = $('modelPick').value; if (!u) return;
+  $('yoloUrl').value = u; $('yoloUrl').dispatchEvent(new Event('change')); $('modelPick').value = '';
+});
+$('yoloNames').addEventListener('change', () => { if (isOnnx()) ONNX[$('mode').value].names = $('yoloNames').value; reanalyze(); });
+$('yoloSize').addEventListener('change', () => reanalyze());
+
+async function ensureOnnx(fam) {
+  const s = ONNX[fam], L = fam === 'yolo' ? 'YOLO' : 'RT-DETR';
+  if (!s.buf) {
+    if (!s.url) throw new Error(L + 'のモデル（.onnx）を選ぶか、URLを入れてください');
+    setStatus(L + 'のモデルをダウンロード中…（大きいと時間がかかります）');
+    let r; try { r = await fetch(s.url); } catch (e) { throw new Error(L + 'のモデルをダウンロードできません（URL・ネット接続を確認してください）'); }
+    if (!r.ok) throw new Error(L + 'のモデルをダウンロードできません（' + r.status + '）');
+    s.buf = await r.arrayBuffer(); s.key = s.url;
+  }
+  const key = [s.key, $('engine').value, $('useWorker').checked].join('|');
+  if (s.sess && s.skey === key) return s;
+  s.sess = null; setStatus('ONNX Runtime Webを準備中…');
+  try {
+    if (!window.ort) await loadScript(CDN + `onnxruntime-web@${ORT_VER}/dist/ort.all.min.js`);
+    ort.env.wasm.wasmPaths = CDN + `onnxruntime-web@${ORT_VER}/dist/`;
+    ort.env.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency || 2);
+    const pref = $('engine').value;
+    s.eps = pref === 'auto' ? ['webgpu', 'webgl', 'wasm'] : pref === 'webgpu' ? ['webgpu', 'wasm'] : pref === 'webgl' ? ['webgl', 'wasm'] : ['wasm'];
+    const make = proxy => { ort.env.wasm.proxy = proxy; return ort.InferenceSession.create(new Uint8Array(s.buf.slice(0)), { executionProviders: s.eps }); };
+    try { s.sess = await make($('useWorker').checked); } catch (e) { console.warn('別スレッドやGPUで失敗したので、通常の方式に戻します', e); s.sess = await make(false); }
+    s.skey = key;
+  } catch (e) { console.error(e); throw new Error(L + '（ONNX Runtime Web）を準備できません: ' + (e.message || e)); }
+  return s;
+}
+function decodeYolo(t, conf) {
+  const D = t.data, dm = t.dims, out = [];
+  if (dm.length === 3 && dm[2] === 6 && dm[1] <= 1000) { // YOLOv10など（NMS済み）: x1,y1,x2,y2,score,class
+    for (let i = 0; i < dm[1]; i++) { const o = i * 6; if (D[o + 4] >= conf) out.push({ x1: D[o], y1: D[o + 1], x2: D[o + 2], y2: D[o + 3], s: D[o + 4], c: Math.round(D[o + 5]) }); }
+    return { boxes: out, nc: 0 };
+  }
+  if (dm[1] < dm[2]) { // YOLOv8 / YOLO11: [1, 4+クラス数, 候補数]
+    const nc = dm[1] - 4, N = dm[2];
+    for (let i = 0; i < N; i++) {
+      let bs = 0, bc = 0;
+      for (let c = 0; c < nc; c++) { const v = D[(4 + c) * N + i]; if (v > bs) { bs = v; bc = c; } }
+      if (bs < conf) continue;
+      const cx = D[i], cy = D[N + i], w = D[2 * N + i], h = D[3 * N + i];
+      out.push({ x1: cx - w / 2, y1: cy - h / 2, x2: cx + w / 2, y2: cy + h / 2, s: bs, c: bc });
+    }
+    return { boxes: out, nc };
+  }
+  const N = dm[1], st = dm[2], nc = st - 5; // YOLOv5: [1, 候補数, 5+クラス数]
+  for (let i = 0; i < N; i++) {
+    const o = i * st, ob = D[o + 4]; if (ob < conf) continue;
+    let bs = 0, bc = 0;
+    for (let c = 0; c < nc; c++) { const v = D[o + 5 + c] * ob; if (v > bs) { bs = v; bc = c; } }
+    if (bs < conf) continue;
+    const cx = D[o], cy = D[o + 1], w = D[o + 2], h = D[o + 3];
+    out.push({ x1: cx - w / 2, y1: cy - h / 2, x2: cx + w / 2, y2: cy + h / 2, s: bs, c: bc });
+  }
+  return { boxes: out, nc };
+}
+// RT-DETR: 枠は 0〜1 の割合（中心x, 中心y, 幅, 高さ）。重なりの整理（NMS）は不要
+function decodeRtdetr(sess, res, conf, sz) {
+  const outs = sess.outputNames.map(n => res[n]), out = [];
+  const bT = outs.length >= 2 ? outs.find(o => o.dims[o.dims.length - 1] === 4) : null, sT = bT ? outs.find(o => o !== bT) : null;
+  const push = (cx, cy, w, h, s, c) => {
+    const k = Math.max(cx, cy, w, h) > 2 ? 1 / sz : 1; // ピクセルで出すモデルにも対応
+    cx *= k; cy *= k; w *= k; h *= k;
+    out.push({ x1: cx - w / 2, y1: cy - h / 2, x2: cx + w / 2, y2: cy + h / 2, s, c });
+  };
+  let nc;
+  if (bT && sT) { // Hugging Face形式: logits [1,N,クラス数] と pred_boxes [1,N,4]
+    const N = bT.dims[1]; nc = sT.dims[2]; const L = sT.data, B = bT.data;
+    for (let i = 0; i < N; i++) {
+      let bs = 0, bc = 0;
+      for (let c = 0; c < nc; c++) { const v = 1 / (1 + Math.exp(-L[i * nc + c])); if (v > bs) { bs = v; bc = c; } }
+      if (bs >= conf) push(B[i * 4], B[i * 4 + 1], B[i * 4 + 2], B[i * 4 + 3], bs, bc);
+    }
+  } else { // Ultralytics形式: [1, N, 4+クラス数]（スコアはsigmoid済み）
+    const t = outs[0], N = t.dims[1], C = t.dims[2], D = t.data; nc = C - 4;
+    for (let i = 0; i < N; i++) {
+      const o = i * C; let bs = 0, bc = 0;
+      for (let c = 0; c < nc; c++) { const v = D[o + 4 + c]; if (v > bs) { bs = v; bc = c; } }
+      if (bs >= conf) push(D[o], D[o + 1], D[o + 2], D[o + 3], bs, bc);
+    }
+  }
+  return { boxes: out, nc };
+}
+function nms(boxes, thr) {
+  boxes.sort((a, b) => b.s - a.s);
+  const iou = (a, b) => {
+    const w = Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1), h = Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1);
+    if (w <= 0 || h <= 0) return 0;
+    const i = w * h; return i / ((a.x2 - a.x1) * (a.y2 - a.y1) + (b.x2 - b.x1) * (b.y2 - b.y1) - i);
+  };
+  const keep = [];
+  for (const b of boxes.slice(0, 300)) if (keep.every(k => iou(k, b) < thr)) keep.push(b);
+  return keep;
+}
+async function detectOnnx(fam, vw, vh) {
+  const s = await ensureOnnx(fam), sess = s.sess, nm = sess.inputNames[0], L = fam === 'yolo' ? 'YOLO' : 'RT-DETR';
+  let sz = +$('yoloSize').value || 640;
+  try { // モデルのサイズが決まっていれば、それに合わせる
+    const md = sess.inputMetadata;
+    const shp = Array.isArray(md) ? (md.find(m => m.name === nm) || md[0]).shape : md && md[nm] && md[nm].shape;
+    if (shp && shp.length === 4 && typeof shp[2] === 'number' && shp[2] > 0) sz = shp[2];
+  } catch (e) {}
+  const lb = fam === 'yolo'; // YOLOは縦横比を保って余白をつける。RT-DETRは正方形に引き伸ばす
+  const r = lb ? Math.min(sz / vw, sz / vh) : 1, nw = lb ? Math.round(vw * r) : sz, nh = lb ? Math.round(vh * r) : sz;
+  const px = (sz - nw) >> 1, py = (sz - nh) >> 1;
+  yc.width = yc.height = sz; ycx.fillStyle = '#727272'; ycx.fillRect(0, 0, sz, sz); ycx.drawImage(src, px, py, nw, nh);
+  const im = ycx.getImageData(0, 0, sz, sz).data, P = sz * sz, f = new Float32Array(3 * P);
+  for (let i = 0; i < P; i++) { f[i] = im[i * 4] / 255; f[P + i] = im[i * 4 + 1] / 255; f[2 * P + i] = im[i * 4 + 2] / 255; }
+  const t0 = performance.now();
+  const res = await sess.run({ [nm]: new ort.Tensor('float32', f, [1, 3, sz, sz]) });
+  const o0 = res[sess.outputNames[0]];
+  if (!(o0.data instanceof Float32Array)) throw new Error(L + 'のモデルが対応していない形式です（FP32のモデルを使ってください）');
+  const ms = performance.now() - t0; s.ms = s.ms ? s.ms * .7 + ms * .3 : ms;
+  methodInfo = `${L}（ONNX Runtime Web）・${s.eps[0] || ''}優先・${Math.round(s.ms)}ms`;
+  const conf = lowThr();
+  let cand, n0;
+  if (lb) {
+    const d = decodeYolo(o0, conf); n0 = d.nc;
+    cand = nms(d.boxes, 0.45).map(b => ({ x1: (b.x1 - px) / r, y1: (b.y1 - py) / r, x2: (b.x2 - px) / r, y2: (b.y2 - py) / r, s: b.s, c: b.c }));
+  } else {
+    const d = decodeRtdetr(sess, res, conf, sz); n0 = d.nc;
+    cand = d.boxes.map(b => ({ x1: b.x1 * vw, y1: b.y1 * vh, x2: b.x2 * vw, y2: b.y2 * vh, s: b.s, c: b.c }));
+  }
+  const custom = s.names.split(/[,、\s]+/).filter(Boolean);
+  const nc = n0 || custom.length || 80;
+  let names, ok = null; // 使うクラスの決め方
+  if (custom.length) names = custom;
+  else if (nc === 80) { names = COCO; ok = allowed(); } // 公式80クラス: 分類チップで絞る
+  else if (nc === 601) { names = Array.from({ length: 601 }, (_, i) => OIV7_KEY[i] || 'class ' + i); ok = ['Rabbit']; } // Open Images V7: Rabbitだけ
+  else if (nc === 1) names = ['rabbit'];
+  else names = Array.from({ length: nc }, (_, i) => 'class ' + i);
+  const nameOf = c => names[c] || 'class ' + c;
+  cand.sort((a, b) => b.s - a.s);
+  allPreds = cand.slice(0, 5).map(b => ({ class: nameOf(b.c), score: b.s }));
+  const cl = (v, m) => Math.max(0, Math.min(m, v));
+  candList = cand.filter(b => !ok || ok.includes(nameOf(b.c))).map(b => {
+    const x1 = cl(b.x1, vw), y1 = cl(b.y1, vh), x2 = cl(b.x2, vw), y2 = cl(b.y2, vh);
+    return { x: x1, y: y1, w: x2 - x1, h: y2 - y1, score: b.s, label: nameOf(b.c) };
+  });
+  candSet = true;
+  return candList.find(d => d.score >= +$('score').value) || null;
+}
+
+// =====================================================================
+//  全部で探す（使える検出方法を、すべて動かして、結果を1つに合わせる）
+//   準備ができている方法だけを使う（読み込み中・使えない方法は、結果欄に理由を出す）
+//   結果は Weighted Boxes Fusion（重みつき平均で枠を合わせる方法）で1つにする
+// =====================================================================
+const ALL = {
+  ai: { label: 'AI（TensorFlow.js）', wt: 1.0 }, yolo: { label: 'YOLO', wt: 1.2 }, rtdetr: { label: 'RT-DETR', wt: 1.2 },
+  cv: { label: 'OpenCV', wt: 0.8 }, bg: { label: '背景を覚えて探す', wt: 0.8 }, motion: { label: '動きで探す', wt: 0.5 }, color: { label: '色で探す', wt: 0.5 }
+};
+let allInfo = null;
+const PREP = {};
+function startPrep(m, fn) {
+  const P = PREP[m] || (PREP[m] = { state: 'idle', why: '', at: 0, p: null });
+  if (P.state === 'loading') return P;
+  if (P.state === 'fail' && performance.now() - P.at < 30000) return P; // 失敗したら、30秒は再挑戦しない
+  P.state = 'loading'; P.why = ''; P.at = performance.now();
+  P.p = Promise.resolve().then(fn).then(() => { P.state = 'idle'; }, e => { P.state = 'fail'; P.why = (e && e.message) || String(e); P.at = performance.now(); });
+  return P;
+}
+function allStatus(m) {
+  const still = src === pic;
+  const need = (isReady, fn, name) => {
+    if (isReady()) return { ok: true };
+    const P = startPrep(m, fn);
+    return P.state === 'fail' ? { ok: false, state: 'fail', why: P.why } : { ok: false, state: 'loading', why: name + 'を準備中' };
+  };
+  if (m === 'ai') return need(() => AI.ok && AI.ready, ensureAI, 'AI');
+  if (m === 'yolo' || m === 'rtdetr') {
+    const s = ONNX[m]; if (!s.buf && !s.url) return { ok: false, state: 'skip', why: 'モデルが未指定です' };
+    return need(() => s.sess && s.skey === [s.key, $('engine').value, $('useWorker').checked].join('|'), () => ensureOnnx(m), ALL[m].label);
+  }
+  if (m === 'cv') {
+    if (cvReady()) return { ok: true };
+    if (!navigator.onLine) return { ok: false, state: 'skip', why: 'オフラインのため使えません' };
+    return need(() => cvReady(), () => loadCV(), 'OpenCV.js');
+  }
+  if (m === 'bg') return still && !bgModel ? { ok: false, state: 'skip', why: '写真では、先に背景の写真を覚えさせてください' } : { ok: true };
+  if (m === 'motion') return still ? { ok: false, state: 'skip', why: '動画・カメラ用です' } : { ok: true };
+  if (m === 'color') return colorModel ? { ok: true } : { ok: false, state: 'skip', why: '映像の上で、うさぎを囲んでください' };
+  return { ok: false, state: 'skip', why: '' };
+}
+function prepareAll(waitMs) { // 準備を始めて、終わるまで（最大 waitMs）待つ
+  for (const m of Object.keys(ALL)) allStatus(m);
+  const ps = Object.values(PREP).filter(P => P.state === 'loading').map(P => P.p);
+  return Promise.race([Promise.all(ps), sleep(waitMs)]);
+}
+async function runOne(m, vw, vh) {
+  const still = src === pic;
+  if (m === 'ai') return detectAI(vw, vh);
+  if (m === 'yolo' || m === 'rtdetr') return detectOnnx(m, vw, vh);
+  if (m === 'cv') return runCV(vw, vh);
+  if (m === 'bg') { bgAuto = !still; return detectBg(vw, vh); }
+  if (m === 'motion') return detectMotion(vw, vh);
+  if (m === 'color') return detectColor(vw, vh);
+  return null;
+}
+function boxesAvg(mem) {
+  let sw = 0, x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+  for (const i of mem) { const k = i.score * i.wt; sw += k; x1 += i.x * k; y1 += i.y * k; x2 += (i.x + i.w) * k; y2 += (i.y + i.h) * k; }
+  return { x: x1 / sw, y: y1 / sw, w: (x2 - x1) / sw, h: (y2 - y1) / sw };
+}
+function wbf(items, sumW, iouThr = 0.55) { // Weighted Boxes Fusion
+  const cl = [];
+  items.sort((a, b) => b.score * b.wt - a.score * a.wt);
+  for (const it of items) {
+    let best = null, bi = iouThr;
+    for (const c of cl) { const i = iouBox(c.box, it); if (i > bi) { bi = i; best = c; } }
+    if (best) { best.mem.push(it); best.box = boxesAvg(best.mem); } else cl.push({ box: { x: it.x, y: it.y, w: it.w, h: it.h }, mem: [it] });
+  }
+  return cl.map(c => {
+    const m = c.mem, top = m.reduce((a, b) => (b.score * b.wt > a.score * a.wt ? b : a)), nm = new Set(m.map(i => i.method)).size;
+    const conf = Math.min(1, m.reduce((s, i) => s + i.score * i.wt, 0) / m.length * nm / sumW);
+    return { ...c.box, score: conf, label: top.label, methods: [...new Set(m.map(i => i.method))], n: m.length };
+  }).sort((a, b) => b.score - a.score);
+}
+async function runAll(vw, vh) {
+  const info = { vw, vh, methods: {} }, items = [], used = [], saved = { note, methodInfo, allPreds };
+  let sumW = 0;
+  for (const m of Object.keys(ALL)) {
+    const st = allStatus(m);
+    if (!st.ok) { info.methods[m] = { state: st.state, why: st.why }; continue; }
+    const t0 = performance.now(); candSet = false; candList = []; let det = null, err = '';
+    try { det = await runOne(m, vw, vh); } catch (e) { err = e.message || String(e); }
+    const list = err ? [] : candSet ? candList.slice() : det ? [det] : [];
+    info.methods[m] = { state: err ? 'error' : 'ok', why: err, ms: performance.now() - t0, list: list.map(d => ({ x: d.x, y: d.y, w: d.w, h: d.h, score: d.score, label: d.label })) };
+    if (!err) { sumW += ALL[m].wt; used.push(ALL[m].label); for (const d of list) if (d.score == null || d.score >= lowThr()) items.push({ ...d, method: m, wt: ALL[m].wt, score: d.score == null ? 0.9 : d.score }); }
+  }
+  note = saved.note; allPreds = saved.allPreds;
+  const fused = sumW ? wbf(items, sumW) : [];
+  for (const m of Object.keys(info.methods)) { const r = info.methods[m]; if (r.list && r.list[0] && fused[0]) r.iou = iouBox(r.list[0], fused[0]); }
+  info.fused = fused; allInfo = info; candList = fused; candSet = true;
+  const wait = Object.keys(info.methods).filter(m => info.methods[m].state === 'loading').map(m => ALL[m].label);
+  methodInfo = used.length ? `全部: ${used.join('・')}（${used.length}方式）${wait.length ? ' ／ 準備中: ' + wait.join('・') : ''}` : '全部: 使える方法がまだありません';
+  if (!used.length) note = wait.length ? '使える方法を準備中です: ' + wait.join('・') : '使える方法がありません。結果欄で理由を確認してください';
+  return fused.find(d => d.score >= +$('score').value) || null;
+}
+
+// =====================================================================
+//  結果を出す（記録・要約・ヒートマップ・保存）
+// =====================================================================
+const REC = { s: [], frames: 0, hits: 0, t0: 0, n: 0, snap: document.createElement('canvas') };
+function recClear() { REC.s = []; REC.frames = 0; REC.hits = 0; REC.t0 = 0; REC.n = 0; allInfo = null; }
+function snapFrame(vw, vh) {
+  const w = Math.min(640, vw), h = Math.round(w * vh / vw); REC.snap.width = w; REC.snap.height = h;
+  try { REC.snap.getContext('2d').drawImage(src, 0, 0, w, h); } catch (e) {}
+}
+function update(det, now, vw, vh) { update0(det, now, vw, vh); recStep(det, now, vw, vh); }
+function recStep(det, now, vw, vh) {
+  if (!$('recOn').checked) return;
+  if (!REC.t0) REC.t0 = now;
+  REC.frames++;
+  if (REC.n++ % 15 === 0) snapFrame(vw, vh);
+  if (!det) return;
+  REC.hits++;
+  const s = { t: (now - REC.t0) / 1000, mode: $('mode').value, label: det.label, score: det.score == null ? null : +det.score.toFixed(3),
+    cx: (det.x + det.w / 2) / vw, cy: (det.y + det.h / 2) / vh, x: Math.round(det.x), y: Math.round(det.y), w: Math.round(det.w), h: Math.round(det.h),
+    pred: !!det.predicted, id: det.trackId == null ? null : det.trackId, fx: pred ? pred.cx : null, fy: pred ? pred.cy : null, vw, vh };
+  if ($('mode').value === 'all' && allInfo) { s.methods = {}; for (const m in allInfo.methods) { const r = allInfo.methods[m]; if (r.list && r.list[0]) s.methods[m] = { x: Math.round(r.list[0].x), y: Math.round(r.list[0].y), w: Math.round(r.list[0].w), h: Math.round(r.list[0].h), score: r.list[0].score == null ? null : +r.list[0].score.toFixed(3) }; } }
+  REC.s.push(s); if (REC.s.length > 20000) REC.s.splice(0, 5000);
+}
+const ZN = ['左上', '上', '右上', '左', '中央', '右', '左下', '下', '右下'];
+const zoneOf = s => Math.min(2, Math.floor(s.cy * 3)) * 3 + Math.min(2, Math.floor(s.cx * 3));
+function summarize() {
+  const S = REC.s, n = S.length; if (!n) return null;
+  const asp = S[n - 1].vh / S[n - 1].vw, dur = S[n - 1].t - S[0].t, zones = new Array(9).fill(0), cnt = new Array(9).fill(0);
+  let len = 0, still = 0;
+  for (const s of S) cnt[zoneOf(s)]++;
+  for (let i = 1; i < n; i++) {
+    const dt = S[i].t - S[i - 1].t; if (dt <= 0 || dt > 2) continue;
+    const d = Math.hypot(S[i].cx - S[i - 1].cx, (S[i].cy - S[i - 1].cy) * asp); len += d;
+    if (d / dt < 0.02) still += dt; zones[zoneOf(S[i - 1])] += dt;
+  }
+  let maxV = 0; // 0.5秒以上あけて測った、いちばん速い動き（ブレを避ける）
+  for (let i = 0, j = 0; i < n; i++) { while (j < i && S[i].t - S[j].t > 0.5) j++; const k = j > 0 ? j - 1 : 0; if (i > k && S[i].t - S[k].t >= 0.4) maxV = Math.max(maxV, Math.hypot(S[i].cx - S[k].cx, (S[i].cy - S[k].cy) * asp) / (S[i].t - S[k].t)); }
+  const zsum = zones.reduce((a, b) => a + b, 0), csum = cnt.reduce((a, b) => a + b, 0);
+  const zp = dur > 0 && zsum > 0 ? zones.map(v => v / zsum) : cnt.map(v => v / csum);
+  const modes = {}; for (const s of S) modes[s.mode] = (modes[s.mode] || 0) + 1;
+  const ids = new Set(S.filter(s => s.id != null).map(s => s.id));
+  const mean = f => S.reduce((a, s) => a + f(s), 0) / n;
+  return { samples: n, frames: REC.frames, hits: REC.hits, detectionRate: REC.frames ? REC.hits / REC.frames : 0, durationSec: dur, pathLength: len, avgSpeed: dur > 0 ? len / dur : 0, maxSpeed: maxV,
+    stillSec: still, predictedSamples: S.filter(s => s.pred).length, trackIds: [...ids], meanX: mean(s => s.cx), meanY: mean(s => s.cy), zonePercent: zp, modes,
+    tracker: $('tracker').value, predictor: $('predictor').value };
+}
+const f2 = (v, d = 2) => (v == null || isNaN(v)) ? '—' : v.toFixed(d);
+function summaryRows(S) {
+  const MN = { ai: 'AI', yolo: 'YOLO', rtdetr: 'RT-DETR', cv: 'OpenCV', bg: '背景を覚えて探す', motion: '動き', color: '色', auto: 'おまかせ', all: '全部' };
+  return [['記録した時間', f2(S.durationSec, 1) + ' 秒'], ['見つかった割合', f2(S.detectionRate * 100, 0) + ' %（' + S.hits + ' / ' + S.frames + ' 回）'],
+    ['動いた道のり', f2(S.pathLength, 2) + ' 画面幅'], ['平均の速さ', f2(S.avgSpeed, 3) + ' 画面幅/秒'], ['いちばん速い動き', f2(S.maxSpeed, 3) + ' 画面幅/秒'],
+    ['じっとしていた時間', f2(S.stillSec, 1) + ' 秒'], ['いた場所の中心', 'x ' + f2(S.meanX, 3) + ' ／ y ' + f2(S.meanY, 3)],
+    ['予測で追った回数', S.predictedSamples + ' 回'], ['追跡の番号', S.trackIds.length ? S.trackIds.map(i => '#' + i).join(' ') : '—'],
+    ['使った方法', Object.entries(S.modes).map(([k, v]) => (MN[k] || k) + ' ' + v).join('、')]];
+}
+const summaryText = () => { const S = summarize(); return S ? '【うさぎ位置トラッカー 結果】\n' + summaryRows(S).map(r => r.join(': ')).join('\n') + '\nいた場所の割合: ' + ZN.map((z, i) => z + ' ' + f2(S.zonePercent[i] * 100, 0) + '%').join(' / ') : '記録がありません'; };
+function renderHeat(cvs, withSummary) {
+  const W = cvs.width, H = cvs.height, c = cvs.getContext('2d'); c.clearRect(0, 0, W, H);
+  c.fillStyle = '#16241C'; c.fillRect(0, 0, W, H);
+  const sn = REC.snap; let ox = 0, oy = 0, dw = W, dh = H;
+  if (sn.width) { const k = Math.min(W / sn.width, H / sn.height); dw = sn.width * k; dh = sn.height * k; ox = (W - dw) / 2; oy = (H - dh) / 2; c.globalAlpha = 0.55; c.drawImage(sn, ox, oy, dw, dh); c.globalAlpha = 1; }
+  const S = REC.s; if (!S.length) { c.fillStyle = '#CFE0D3'; c.font = '600 16px sans-serif'; c.textAlign = 'center'; c.fillText('まだ記録がありません', W / 2, H / 2); c.textAlign = 'left'; return; }
+  const gw = 64, gh = Math.max(8, Math.round(gw * dh / dw)), g = new Float32Array(gw * gh);
+  for (let i = 0; i < S.length; i++) { const wt = i ? Math.min(1, Math.max(0.05, S[i].t - S[i - 1].t)) : 0.2; const px = S[i].cx * gw, py = S[i].cy * gh;
+    for (let y = Math.max(0, Math.floor(py) - 3); y < Math.min(gh, Math.floor(py) + 4); y++) for (let x = Math.max(0, Math.floor(px) - 3); x < Math.min(gw, Math.floor(px) + 4); x++) g[y * gw + x] += wt * Math.exp(-((x + .5 - px) ** 2 + (y + .5 - py) ** 2) / 2.5); }
+  let mx = 0; for (const v of g) if (v > mx) mx = v;
+  const hm = document.createElement('canvas'); hm.width = gw; hm.height = gh; const hx = hm.getContext('2d'), id = hx.createImageData(gw, gh);
+  for (let i = 0; i < g.length; i++) { const v = mx ? g[i] / mx : 0; id.data[i * 4] = 255; id.data[i * 4 + 1] = Math.round(220 * (1 - v)); id.data[i * 4 + 2] = 40; id.data[i * 4 + 3] = Math.round(Math.min(1, v * 1.4) * 190); }
+  hx.putImageData(id, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(hm, ox, oy, dw, dh);
+  const P = s => [ox + s.cx * dw, oy + s.cy * dh];
+  c.lineWidth = Math.max(2, W / 240); c.lineJoin = c.lineCap = 'round';
+  for (let i = 1; i < S.length; i++) { if (S[i].t - S[i - 1].t > 2) continue; const a = P(S[i - 1]), b = P(S[i]), u = i / S.length;
+    c.strokeStyle = `rgb(${Math.round(80 + 175 * u)},${Math.round(160 - 80 * u)},${Math.round(230 - 100 * u)})`; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+  const r = Math.max(5, W / 90), a = P(S[0]), z = P(S[S.length - 1]);
+  c.fillStyle = '#7CD992'; c.beginPath(); c.arc(a[0], a[1], r, 0, 7); c.fill(); c.fillStyle = '#FF4F7B'; c.beginPath(); c.arc(z[0], z[1], r, 0, 7); c.fill();
+  c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(z[0], z[1], r, 0, 7); c.stroke();
+  if (withSummary) { const S2 = summarize(); if (S2) { const L = summaryRows(S2).map(r => r.join(': ')); c.font = `600 ${Math.max(12, W / 56)}px sans-serif`; const lh = Math.max(16, W / 44), bh = lh * (L.length + 1) + 8;
+    c.fillStyle = 'rgba(22,36,28,.82)'; c.fillRect(8, H - bh - 8, W * 0.66, bh); c.fillStyle = '#fff'; L.forEach((t, i) => c.fillText(t, 18, H - bh + lh * (i + 1) - 2)); } }
+}
+function renderResults() {
+  const S = summarize(), dl = $('resSummary'), zt = $('zoneTable');
+  renderHeat($('heat'), false);
+  if (!S) { dl.innerHTML = '<dt>記録</dt><dd>まだありません</dd>'; zt.innerHTML = ''; }
+  else {
+    dl.innerHTML = summaryRows(S).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    const mx = Math.max(...S.zonePercent, 1e-9); let h = '';
+    for (let r = 0; r < 3; r++) { h += '<tr>'; for (let c = 0; c < 3; c++) { const v = S.zonePercent[r * 3 + c]; h += `<td style="background:rgba(255,79,123,${(0.08 + 0.7 * v / mx).toFixed(2)})"><span>${ZN[r * 3 + c]}</span><b>${f2(v * 100, 0)}%</b></td>`; } h += '</tr>'; }
+    zt.innerHTML = h;
+  }
+  const box = $('methodTableBox'); box.hidden = !allInfo;
+  if (allInfo) {
+    const st = { ok: '使用中', loading: '準備中', fail: '使えません', skip: '使えません', error: 'エラー' };
+    $('methodTable').innerHTML = '<tr><th>方法</th><th>状態</th><th>時間</th><th>見つけた枠（x, y, 幅, 高さ）</th><th>信頼度</th><th>合わせた結果との一致</th></tr>' +
+      Object.keys(ALL).map(m => { const r = allInfo.methods[m] || { state: 'skip', why: '' }, d = r.list && r.list[0];
+        return `<tr><td>${ALL[m].label}</td><td>${st[r.state] || r.state}${r.why ? '：' + r.why : ''}</td><td>${r.ms != null ? Math.round(r.ms) + ' ms' : '—'}</td><td>${d ? [d.x, d.y, d.w, d.h].map(Math.round).join(', ') : r.state === 'ok' ? '見つからず' : '—'}</td><td>${d && d.score != null ? Math.round(d.score * 100) + '%' : '—'}</td><td>${r.iou != null ? Math.round(r.iou * 100) + '%' : '—'}</td></tr>`; }).join('') +
+      (allInfo.fused[0] ? `<tr class="fused"><td>合わせた結果</td><td>${allInfo.fused[0].methods.map(m => ALL[m].label).join('＋')}</td><td></td><td>${[allInfo.fused[0].x, allInfo.fused[0].y, allInfo.fused[0].w, allInfo.fused[0].h].map(Math.round).join(', ')}</td><td>${Math.round(allInfo.fused[0].score * 100)}%</td><td></td></tr>` : '');
+  }
+}
+// ---- 保存 ----
+const csvEsc = v => { const t = v == null ? '' : String(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+function toCSV() {
+  const head = ['time_s', 'mode', 'label', 'score', 'center_x', 'center_y', 'box_x', 'box_y', 'box_w', 'box_h', 'predicted', 'track_id', 'future_x', 'future_y', 'frame_w', 'frame_h'];
+  const rows = REC.s.map(s => [s.t.toFixed(3), s.mode, s.label, s.score, s.cx.toFixed(4), s.cy.toFixed(4), s.x, s.y, s.w, s.h, s.pred ? 1 : 0, s.id, s.fx == null ? '' : s.fx.toFixed(4), s.fy == null ? '' : s.fy.toFixed(4), s.vw, s.vh]);
+  return '\ufeff' + [head, ...rows].map(r => r.map(csvEsc).join(',')).join('\n');
+}
+function toJSON() {
+  return JSON.stringify({ app: 'rabbit-locator', exportedAt: new Date().toISOString(), source: src === pic ? 'image' : (video.srcObject ? 'camera' : 'video'),
+    settings: { mode: $('mode').value, tracker: $('tracker').value, predictor: $('predictor').value, reid: $('reid').value, threshold: +$('score').value, horizonSec: +$('horizon').value, engine: $('engine').value },
+    summary: summarize(), lastMethods: allInfo ? allInfo.methods : null, samples: REC.s }, null, 1);
+}
+function download(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+const stamp = () => new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
+$('exCsv').onclick = () => { if (!REC.s.length) return setStatus('記録がありません'); download(`rabbit-${stamp()}.csv`, new Blob([toCSV()], { type: 'text/csv' })); };
+$('exJson').onclick = () => { if (!REC.s.length) return setStatus('記録がありません'); download(`rabbit-${stamp()}.json`, new Blob([toJSON()], { type: 'application/json' })); };
+$('exPng').onclick = () => {
+  if (!REC.s.length) return setStatus('記録がありません');
+  const c = document.createElement('canvas'), k = REC.snap.width ? REC.snap.width / REC.snap.height : 16 / 9; c.width = 1280; c.height = Math.round(1280 / k); renderHeat(c, true);
+  c.toBlob(b => download(`rabbit-${stamp()}.png`, b), 'image/png');
+};
+$('exCopy').onclick = async () => { try { await navigator.clipboard.writeText(summaryText()); setStatus('要約をコピーしました'); } catch (e) { setStatus('コピーできませんでした。表示されている要約を選んでコピーしてください'); } };
+$('exClear').onclick = () => { recClear(); renderResults(); setStatus('記録を消しました'); };
+setInterval(() => { if (!document.hidden) renderResults(); }, 1000);
+renderResults();
 
 // ---- 動き検出（フレーム差分） ----
 function detectMotion(vw, vh) {
@@ -523,21 +1895,23 @@ function detectMotion(vw, vh) {
 }
 
 // ---- 位置の更新と予測 ----
-let pred = null, speed = 0, allPreds = [], note = '';
-function update(det, now, vw, vh) {
+function update0(det, now, vw, vh) {
   pred = null;
   if (det) {
     lost = 0; last = det;
     if (!advanced) { advanced = true; setTimeout(() => goStep(2), 900); }
     trail.push({ t: now, cx: (det.x + det.w / 2) / vw, cy: (det.y + det.h / 2) / vh });
     if (trail.length > 60) trail.shift();
-    const recent = trail.filter(p => now - p.t < 900);
-    if (recent.length >= 3) {
-      const a = recent[0], b = recent[recent.length - 1], dt = (b.t - a.t) / 1000;
-      if (dt > 0.15) {
-        const vx = (b.cx - a.cx) / dt, vy = (b.cy - a.cy) / dt, h = +$('horizon').value;
-        speed = Math.hypot(vx, vy);
-        pred = { cx: Math.max(0, Math.min(1, b.cx + vx * h)), cy: Math.max(0, Math.min(1, b.cy + vy * h)) };
+    if ($('predictor').value === 'kalman') pred = kalmanStep(trail[trail.length - 1], now);
+    else {
+      const recent = trail.filter(p => now - p.t < 900);
+      if (recent.length >= 3) {
+        const a = recent[0], b = recent[recent.length - 1], dt = (b.t - a.t) / 1000;
+        if (dt > 0.15) {
+          const vx = (b.cx - a.cx) / dt, vy = (b.cy - a.cy) / dt, h = +$('horizon').value;
+          speed = Math.hypot(vx, vy);
+          pred = { cx: Math.max(0, Math.min(1, b.cx + vx * h)), cy: Math.max(0, Math.min(1, b.cy + vy * h)) };
+        }
       }
     }
     const cx = trail[trail.length - 1].cx, cy = trail[trail.length - 1].cy;
@@ -550,18 +1924,23 @@ function update(det, now, vw, vh) {
     const row = cy < 1/3 ? '上' : cy < 2/3 ? '真ん中' : '下';
     $('zone').innerHTML = `${row}・${col}<small>${det.label} を検出</small>`;
     $('liveZone').textContent = `${row}・${col}`;
-    setStatus('追跡中');
+    setStatus(det.predicted ? '見えていませんが、動きから位置を予測して追っています' : '追跡中');
   } else {
     lost++;
-    if (lost > 25) { last = null; trail = []; speed = 0; }
+    if ($('predictor').value === 'kalman') pred = kalmanStep(null, now);
+    if (lost > 25) { last = null; trail = []; speed = 0; kfp = null; }
     if (lost > 3 || src === pic) {
       $('zone').innerHTML = '見つかりません<small>しきい値を下げるか、分類を増やしてみてください</small>';
       $('liveZone').textContent = '見つかりません';
       ['xOut','yOut','pxOut','spOut','scOut'].forEach(i => $(i).textContent = '—');
       const others = allPreds.map(p => `${p.class} ${Math.round(p.score * 100)}%`).join('、');
-      setStatus(note ? note : $('mode').value !== 'motion'
+      const md = $('mode').value;
+      setStatus(note ? note : (md === 'ai' || md === 'yolo' || md === 'rtdetr')
         ? (others ? `対象外の候補: ${others}（チップで分類を追加すると拾えます）` : 'しきい値以上の物体が見つかりませんでした。しきい値を下げてください')
-        : '動きが見つかりません');
+        : md === 'color' ? '色が合う場所が見つかりません。もう一度囲んでください'
+        : md === 'motion' ? '動きが見つかりません'
+        : md === 'bg' ? 'うさぎは映っていません（背景と同じです）。見つからないときは「見つけやすさ」を下げてください'
+        : 'うさぎが見つかりません。「見つけやすさ」を動かしてみてください');
     }
   }
 }
@@ -581,13 +1960,27 @@ function draw(vw, vh) {
     ctx.stroke();
   }
   if (dragRect) { ctx.setLineDash([10 * s, 8 * s]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * s; ctx.strokeRect(dragRect.x, dragRect.y, dragRect.w, dragRect.h); ctx.setLineDash([]); }
+  if ($('mode').value === 'color' && !colorModel && !dragRect) {
+    ctx.font = `700 ${16 * s}px sans-serif`;
+    const msg = 'うさぎをなぞって囲んでください', mw = ctx.measureText(msg).width + 24 * s;
+    ctx.fillStyle = 'rgba(22,36,28,.78)'; ctx.fillRect((vw - mw) / 2, 14 * s, mw, 32 * s);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(msg, vw / 2, 36 * s); ctx.textAlign = 'left';
+  }
+  if (TR) for (const t of TR.tracks) { // 追跡中のほかの枠（細い線と番号）
+    if (t.id === targetId || !t.activated) continue;
+    const b = t.box(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2 * s; ctx.setLineDash(t.state === 'lost' ? [6 * s, 5 * s] : []);
+    ctx.strokeRect(b.x, b.y, b.w, b.h); ctx.setLineDash([]);
+    ctx.font = `700 ${12 * s}px sans-serif`; ctx.fillStyle = 'rgba(22,36,28,.8)'; ctx.fillRect(b.x, b.y, 30 * s, 17 * s);
+    ctx.fillStyle = '#fff'; ctx.fillText('#' + t.id, b.x + 4 * s, b.y + 13 * s);
+  }
   if (lost > 3 || !last) return;
   // 枠（四隅だけ描く）
   const { x, y, w, h } = last, c = Math.min(w, h) * 0.28 + 6 * s;
-  ctx.strokeStyle = NOSE; ctx.lineWidth = 4 * s;
+  ctx.strokeStyle = NOSE; ctx.lineWidth = 4 * s; if (last.predicted) ctx.setLineDash([9 * s, 7 * s]);
   [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(([px,py,dx,dy]) => {
     ctx.beginPath(); ctx.moveTo(px + dx*c, py); ctx.lineTo(px, py); ctx.lineTo(px, py + dy*c); ctx.stroke();
   });
+  ctx.setLineDash([]);
   // 中心点
   const cx = x + w / 2, cy = y + h / 2;
   ctx.fillStyle = NOSE; ctx.beginPath(); ctx.arc(cx, cy, 5 * s, 0, 7); ctx.fill();
@@ -598,6 +1991,10 @@ function draw(vw, vh) {
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke(); ctx.setLineDash([]);
     ctx.strokeStyle = NOSE; ctx.lineWidth = 3 * s;
     ctx.beginPath(); ctx.arc(px, py, 12 * s, 0, 7); ctx.stroke();
+    if (pred.sx != null) { // Kalman Filter: 不確かさ（95%の範囲）
+      ctx.fillStyle = 'rgba(255,79,123,.14)'; ctx.setLineDash([5 * s, 5 * s]); ctx.lineWidth = 2 * s;
+      ctx.beginPath(); ctx.ellipse(px, py, Math.max(10 * s, 2 * pred.sx * vw), Math.max(10 * s, 2 * pred.sy * vh), 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+    }
   }
   // ラベル
   ctx.font = `700 ${14 * s}px sans-serif`;
