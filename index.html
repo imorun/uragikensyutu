@@ -1475,10 +1475,27 @@ const COCO = 'person,bicycle,car,motorcycle,airplane,bus,train,truck,boat,traffi
 const OIV7_KEY = { 7: 'Animal', 96: 'Cat', 160: 'Dog', 235: 'Hamster', 246: 'Hedgehog', 321: 'Mammal', 343: 'Mouse', 402: 'Porcupine', 411: 'Rabbit', 488: 'Squirrel' };
 const HF = 'https://huggingface.co/';
 const RECOMMEND = {
-  yolo: [['YOLOv8n（公式80クラス・12.8MB）', HF + 'Quazim0t0/yolov8-onnx/resolve/main/yolov8n.onnx'],
-         ['YOLO11n（公式80クラス・10.7MB）', HF + 'Quazim0t0/yolov8-onnx/resolve/main/yolo11n.onnx']],
-  rtdetr: [['RT-DETR r34vd 量子化（公式80クラス・33MB）', HF + 'onnx-community/rtdetr_r34vd/resolve/main/onnx/model_quantized.onnx'],
-           ['RT-DETR r34vd（公式80クラス・128MB）', HF + 'onnx-community/rtdetr_r34vd/resolve/main/onnx/model.onnx']]
+  yolo: [
+    [
+      'YOLOv8n（COCO 80クラス・軽量）',
+      HF + 'Quazim0t0/yolov8-onnx/resolve/main/yolov8n.onnx'
+    ],
+    [
+      'YOLO11n（COCO 80クラス・軽量）',
+      HF + 'Quazim0t0/yolov8-onnx/resolve/main/yolo11n.onnx'
+    ]
+  ],
+
+  rtdetr: [
+    [
+      'RT-DETR r34vd 量子化（COCO 80クラス）',
+      HF + 'onnx-community/rtdetr_r34vd/resolve/main/onnx/model_quantized.onnx'
+    ],
+    [
+      'RT-DETR r34vd（COCO 80クラス）',
+      HF + 'onnx-community/rtdetr_r34vd/resolve/main/onnx/model.onnx'
+    ]
+  ]
 };
 const newSlot = () => ({ buf: null, key: '', fname: '', url: '', names: '', sess: null, skey: '', eps: [], ms: 0 });
 const ONNX = { yolo: newSlot(), rtdetr: newSlot() };
