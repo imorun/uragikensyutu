@@ -7,371 +7,448 @@
 <title>うさぎ位置トラッカー</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11.1.14/swiper-bundle.min.css">
 <style>
 :root{
-  --field:#E6EDE4; --paper:#F7FAF5; --moss:#23402F; --moss-soft:#5B7565;
-  --nose:#FF4F7B; --sky:#BFD8E2; --line:#C9D6C7;
+  --ink:#23402F; --ink-soft:#4A6354; --mist:#E3EBE6; --paper:#F8FAF7; --line:#C6D3C9; --burrow:#15241B;
+  --nose:#FF4F7B; --nose-deep:#D6305B; --hay:#EADFB9; --straw:#CDB978; --sky:#BFD8E2;
   --font:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--field);color:var(--moss);font-family:var(--font);font-weight:500;line-height:1.6}
-.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 48px}
-h1{font-size:1.6rem;margin:0 0 4px;font-weight:700;letter-spacing:.02em}
-.lead{margin:0 0 22px;color:var(--moss-soft)}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
-@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
-.stage{position:relative;background:#16241C;border-radius:20px;overflow:hidden;aspect-ratio:16/9}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--mist);color:var(--ink);font-family:var(--font);font-weight:500;line-height:1.65;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--nose);outline-offset:2px}
+h1,h2,h3,p,dl,ul{margin:0}
+.app{max-width:1180px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(56px,calc(24px + env(safe-area-inset-bottom))) max(20px,env(safe-area-inset-left))}
+
+/* ---- 見出し ---- */
+.top{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.mark{flex:none;width:46px;height:46px}
+.top h1{font-size:1.4rem;font-weight:900;letter-spacing:.01em;line-height:1.3}
+.lead{color:var(--ink-soft);font-size:.92rem;max-width:56ch}
+
+/* ---- 全体の並び ---- */
+.board{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:32px;align-items:start}
+.watch{min-width:0}
+.sec{border-top:1px solid var(--line);margin-top:26px;padding-top:20px}
+.sec-h{font-size:1.05rem;font-weight:700;margin-bottom:10px}
+.hint{color:var(--ink-soft);font-size:.85rem;line-height:1.6;max-width:62ch;margin-top:8px}
+code{background:rgba(35,64,47,.08);padding:1px 6px;border-radius:6px;font-size:.84em;overflow-wrap:anywhere}
+
+/* ---- 映像 ---- */
+.stage{position:relative;background:var(--burrow);border-radius:20px;overflow:hidden;aspect-ratio:16/9;width:100%;max-height:72vh;margin:0 auto}
 .stage video,.stage img,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#CFE0D3;padding:24px}
-.empty b{display:block;font-size:1.1rem;margin-bottom:4px}
-.controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-button,select,.filebtn{font:inherit;font-weight:700;border:2px solid var(--moss);background:transparent;color:var(--moss);
-  padding:8px 16px;border-radius:999px;cursor:pointer}
-button.primary{background:var(--moss);color:var(--paper)}
-button:hover,.filebtn:hover{background:var(--moss);color:var(--paper)}
-button.primary:hover{background:#17301F}
-button:focus-visible,select:focus-visible,input:focus-visible,.filebtn:focus-within{outline:3px solid var(--nose);outline-offset:2px}
+.stage.teach canvas{cursor:crosshair;touch-action:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#C9DBCF;padding:20px}
+.empty svg{width:64px;height:64px;margin:0 auto 10px;display:block;opacity:.85}
+.empty b{display:block;font-size:1.05rem;color:#EEF5EF;font-weight:700}
+.empty span{font-size:.88rem}
+.live-zone{display:none}
+.stage-btn{position:absolute;top:12px;right:12px;z-index:3;background:rgba(21,36,27,.78);color:#fff;border:0;border-radius:999px;padding:8px 16px;font-weight:700;font-size:.9rem;min-height:40px;backdrop-filter:blur(4px)}
+.stage-btn.on{background:var(--nose-deep)}
+.stage-btn:hover{background:var(--ink);color:#fff}.stage-btn.on:hover{background:#B72750}
+
+/* ---- ボタン ---- */
+button,select,.filebtn{font:inherit;font-weight:700;color:var(--ink)}
+button,.filebtn{border:2px solid var(--ink);background:transparent;padding:8px 18px;border-radius:999px;cursor:pointer;min-height:44px;line-height:1.3}
+button:hover,.filebtn:hover{background:var(--ink);color:#fff}
+.main{background:var(--ink);color:#fff;font-size:1.05rem;padding:11px 28px;display:inline-flex;align-items:center;gap:10px}
+.main:hover{background:#17301F}
+.main.on{background:var(--nose-deep);border-color:var(--nose-deep)}
+.main.on:hover{background:#B72750;border-color:#B72750}
+.main .dotlive{display:none;width:10px;height:10px;border-radius:50%;background:#fff}
+.main.on .dotlive{display:inline-block;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.filebtn{position:relative;display:inline-flex;align-items:center}
 .filebtn input{position:absolute;opacity:0;width:1px;height:1px}
-.filebtn{position:relative;display:inline-block}
-.settings{margin-top:16px;background:var(--paper);border-radius:16px;padding:16px 18px;display:grid;gap:14px;
-  grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-.settings label{display:block;font-size:.9rem}
-.adj{grid-column:1/-1;margin:0;font-size:1rem}
-.adj small{display:block;font-weight:500;font-size:.85rem;color:var(--moss-soft)}
-.settings output{float:right;font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;accent-color:var(--nose)}
-fieldset{border:0;margin:0;padding:0;grid-column:1/-1}
-legend{font-size:.9rem;padding:0;margin-bottom:6px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{position:relative}
-.chip input{position:absolute;opacity:0}
-.chip span{display:inline-block;padding:4px 14px;border-radius:999px;border:2px solid var(--line);font-size:.9rem;cursor:pointer}
-.chip input:checked+span{background:var(--moss);border-color:var(--moss);color:var(--paper)}
-.chip input:focus-visible+span{outline:3px solid var(--nose);outline-offset:2px}
-.side{background:var(--paper);border-radius:20px;padding:18px}
-.side h2{font-size:1rem;margin:0 0 10px}
-#map{width:100%;aspect-ratio:16/9;display:block;border-radius:12px;background:var(--sky)}
-.zone{font-size:1.5rem;font-weight:700;margin:14px 0 0}
-.zone small{display:block;font-size:.85rem;color:var(--moss-soft);font-weight:500}
-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0;font-variant-numeric:tabular-nums}
-dt{color:var(--moss-soft)}
-dd{margin:0;text-align:right}
-.status{margin-top:14px;font-size:.85rem;color:var(--moss-soft);min-height:1.4em}
-.flow{margin:16px 0 0}
-.step-card{background:var(--paper);border-radius:16px;padding:14px 18px;margin:0 2px}
-.flow:not(.has-swiper) .swiper-slide{margin-bottom:14px}
-.flow-nav{display:none;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.filebtn:focus-within{outline:3px solid var(--nose);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select{border:2px solid var(--ink);background:var(--paper);border-radius:14px;padding:9px 14px;min-height:44px;max-width:100%}
+input[type=text]{width:100%;font:inherit;padding:9px 14px;min-height:44px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--nose-deep);height:32px}
+
+/* ---- 手順（スワイプ）---- */
+.flow:not(.has-swiper) .swiper-slide{margin-bottom:18px}
+.swiper-slide{min-width:0;overflow-x:clip}
+.step-card{padding:4px 4px 2px;min-width:0}
+.flow-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.flow-h h2{font-size:1.05rem;font-weight:700}
+.n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:.82rem;font-weight:700}
+.flow-nav{display:none;align-items:center;justify-content:space-between;gap:8px;margin-top:14px}
 .has-swiper .flow-nav{display:flex}
-.flow-nav button{padding:6px 16px}
+.flow-nav button{padding:6px 16px;flex:none;white-space:nowrap}
 .is-off{opacity:.35;pointer-events:none}
 .dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.dot{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);background:transparent;color:var(--moss-soft);
-  border-radius:999px;padding:3px 12px 3px 4px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
-.dot .n{width:20px;height:20px;font-size:.75rem;background:var(--line);color:var(--moss)}
-.dot:hover{background:transparent;color:var(--moss)}
-.dot.done{border-color:var(--moss-soft);color:var(--moss)}
-.dot.done .n{background:var(--moss-soft);color:var(--paper)}
-.dot-active,.dot-active:hover{border-color:var(--moss);background:var(--moss);color:var(--paper)}
+.dot{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);background:transparent;color:var(--ink-soft);border-radius:999px;padding:3px 12px 3px 4px;font-size:.85rem;min-height:36px}
+.dot .n{width:20px;height:20px;font-size:.75rem;background:var(--line);color:var(--ink)}
+.dot:hover{background:transparent;color:var(--ink)}
+.dot.done{border-color:var(--ink-soft);color:var(--ink)}
+.dot.done .n{background:var(--ink-soft);color:#fff}
+.dot-active,.dot-active:hover{border-color:var(--ink);background:var(--ink);color:#fff}
 .dot-active .n{background:var(--nose);color:#fff}
-.flow-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.flow-h h2{font-size:1rem;margin:0}
-.n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--moss);color:var(--paper);display:grid;place-items:center;font-size:.85rem;font-weight:700}
-.step-card .controls{margin-top:0}
-.hint{margin:8px 0 0;font-size:.85rem;color:var(--moss-soft);max-width:62ch}
-.how{text-align:left;max-width:420px}
+.method-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:4px}
+.method-row select{flex:1 1 260px}
+#learnBg{margin-top:12px}
 
-.how b{font-size:1.1rem;margin-bottom:10px}
-.how ol{margin:0;padding-left:1.4em}
-.how li{margin-bottom:6px}
-.help{margin-top:16px;background:var(--paper);border-radius:16px;padding:12px 18px;font-size:.9rem}
-.help summary{cursor:pointer;font-weight:700}
-.help summary:focus-visible{outline:3px solid var(--nose);outline-offset:4px}
-.help ul{margin:10px 0 2px;padding-left:1.2em;max-width:70ch}
-.help li{margin-bottom:6px}
+/* ---- 詳しい設定（開閉）---- */
+.acc{border-top:1px solid var(--line)}
+.acc:last-of-type{border-bottom:1px solid var(--line)}
+.acc>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;cursor:pointer;font-weight:700;min-height:48px}
+.acc>summary::-webkit-details-marker{display:none}
+.acc>summary small{margin-left:auto;font-weight:500;color:var(--ink-soft);font-size:.82rem;text-align:right;overflow-wrap:anywhere}
+.acc>summary::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--ink-soft);border-bottom:2px solid var(--ink-soft);transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.acc[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+.acc-body{padding:2px 2px 18px;display:grid;gap:16px}
+.f-label{font-size:.88rem;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;gap:10px}
+.f-label output{font-variant-numeric:tabular-nums;color:var(--ink-soft)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;align-items:start}
+.cols select{width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;display:inline-block}
+.chip input{position:absolute;opacity:0}
+.chip span{display:inline-flex;align-items:center;padding:6px 16px;min-height:40px;border-radius:999px;border:2px solid var(--line);font-size:.9rem;cursor:pointer;background:var(--paper)}
+.chip input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip input:focus-visible+span{outline:3px solid var(--nose);outline-offset:2px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:rgba(35,64,47,.08)}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0}
+.seg span{display:inline-flex;align-items:center;min-height:38px;padding:4px 16px;border-radius:999px;font-weight:700;font-size:.9rem;cursor:pointer}
+.seg input:checked+span{background:var(--ink);color:#fff}
+.seg input:focus-visible+span{outline:3px solid var(--nose);outline-offset:1px}
+.ask{margin-top:14px;padding:14px 16px;border-radius:16px;background:rgba(255,79,123,.1);border:2px solid var(--nose)}
+.ask p{margin:0 0 6px}.ask .row{margin-top:10px}
+button.link{border:0;background:none;min-height:0;padding:0 2px;text-decoration:underline;color:var(--ink);font-weight:700;cursor:pointer;display:inline}
+button.link:hover{background:none;color:var(--nose-deep)}
+.picked{font-size:.88rem;color:var(--ink);background:rgba(35,64,47,.07);border-radius:12px;padding:10px 14px;line-height:1.55}
+.fname{font-size:.85rem;color:var(--ink-soft);margin-left:8px;overflow-wrap:anywhere}
+.sub{border-radius:12px;background:rgba(35,64,47,.05);padding:2px 14px}
+.sub>summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:.9rem;min-height:44px;display:flex;align-items:center}
+.sub p,.sub li{font-size:.85rem;color:var(--ink-soft);line-height:1.65}
+.sub ul{padding-left:1.2em;margin:4px 0 12px}
+.cmd{display:flex;gap:8px;align-items:center;margin:6px 0 10px}
+.cmd code{flex:1;padding:8px 12px;display:block;white-space:pre-wrap}
+.cmd button{padding:4px 14px;min-height:36px;font-size:.85rem}
 
-/* ===== スマホ向け ===== */
-html{-webkit-text-size-adjust:100%}
-body{-webkit-tap-highlight-color:transparent}
-.wrap{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right));
-  padding-bottom:max(48px,calc(24px + env(safe-area-inset-bottom)))}
-.live-zone{display:none}
-#learnBg{margin-top:10px}
-.results{margin-top:20px;background:var(--paper);border-radius:20px;padding:18px}
-.res-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
-.res-head h2,.results h3{margin:0;font-size:1.05rem}
-.results h3{font-size:.95rem;margin:16px 0 8px}
-.res-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
-.res-map canvas{width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;display:block;background:#16241C}
-.sum{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:.9rem}
-.sum dt{color:var(--moss-soft)} .sum dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
-.zone-table{width:100%;border-collapse:separate;border-spacing:4px;margin-top:12px;table-layout:fixed}
+/* ---- 答え（どこにいる？）: ページでいちばん目立つ場所 ---- */
+.answer{background:var(--ink);color:#EEF5EF;border-radius:26px;padding:22px 22px 20px;position:sticky;top:20px}
+.a-state{display:flex;align-items:center;gap:8px;font-size:.88rem;color:#B9D0BF;min-height:1.6em}
+.a-state::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#6E8A78}
+.answer.live .a-state::before{background:var(--nose);animation:pulse 1.4s ease-in-out infinite}
+.a-line{font-size:1.75rem;font-weight:900;line-height:1.35;margin:8px 0 14px;overflow-wrap:anywhere}
+.a-line{text-wrap:balance}
+.a-line span{display:inline-block}
+.a-line small{display:block;font-size:.85rem;font-weight:500;color:#B9D0BF;margin-top:4px;line-height:1.5}
+.a-map canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:16px;background:var(--hay)}
+.a-agree{margin-top:12px;font-size:.9rem;color:#DCE9DF;min-height:1.4em}
+.a-methods{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.a-methods li{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border-radius:999px;padding:3px 12px 3px 8px;font-size:.8rem}
+.a-methods i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.18)}
+.facts dt{font-size:.75rem;color:#B9D0BF}
+.facts dd{margin:0;font-size:1.02rem;font-weight:700;font-variant-numeric:tabular-nums}
+.a-sum{margin-top:14px;font-size:.85rem;color:#DCE9DF;line-height:1.6}
+.a-agree:empty,.a-methods:empty,.a-sum:empty{display:none}
+.answer .engine{margin-top:8px;font-size:.78rem;color:#9DB8A6;overflow-wrap:anywhere;min-height:1.2em}
+
+/* ---- 結果と記録 ---- */
+.results{margin-top:34px;border-top:1px solid var(--line);padding-top:22px}
+.res-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.res-head h2{font-size:1.2rem;font-weight:900}
+.res-lead{font-size:1.2rem;font-weight:700;line-height:1.5;margin:10px 0 18px;max-width:40ch;text-wrap:balance}
+.res-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;align-items:start}
+.res-map canvas{width:100%;height:auto;border-radius:16px;display:block;background:var(--burrow)}
+.sum{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:.9rem}
+.sum dt{color:var(--ink-soft)} .sum dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.zone-table{width:100%;border-collapse:separate;border-spacing:4px;margin-top:14px;table-layout:fixed}
 .zone-table td{border-radius:10px;padding:8px 4px;text-align:center;font-size:.8rem;line-height:1.3}
-.zone-table td span{display:block;color:var(--moss-soft)} .zone-table td b{font-variant-numeric:tabular-nums}
+.zone-table td span{display:block;color:var(--ink-soft)} .zone-table td b{font-variant-numeric:tabular-nums}
+.results h3{font-size:.98rem;font-weight:700;margin:22px 0 8px}
 .tablewrap{overflow-x:auto}
-.mtable{border-collapse:collapse;font-size:.82rem;min-width:620px;width:100%}
-.mtable th,.mtable td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-.mtable th{color:var(--moss-soft);font-weight:700} .mtable tr.fused td{font-weight:700;background:rgba(255,79,123,.1)}
-.res-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-@media (max-width:860px){.res-grid{grid-template-columns:minmax(0,1fr)}}
-#yoloBox input[type=text]{width:100%;font:inherit;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--moss)}
-.fname{font-size:.85rem;color:var(--moss-soft);margin-left:8px;overflow-wrap:anywhere}
-code{background:var(--field);padding:1px 6px;border-radius:6px;font-size:.85em}
-.stage.teach canvas{cursor:crosshair;touch-action:none}
-.engine{margin-top:4px;font-size:.8rem;color:var(--moss-soft);font-variant-numeric:tabular-nums;min-height:1.2em}
-.adv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
-.adv select{width:100%}
-/* 横向きのスマホ: 映像が画面からはみ出さないようにする */
-@media (max-height:520px) and (orientation:landscape){
-  .layout{grid-template-columns:minmax(0,1fr) 260px}
-  .stage{max-height:calc(100vh - 32px);margin-inline:auto}
+.mtable{border-collapse:collapse;font-size:.82rem;min-width:640px;width:100%}
+.mtable th,.mtable td{padding:7px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.mtable th{color:var(--ink-soft);font-weight:700}
+.mtable tr.fused td{font-weight:700;background:rgba(255,79,123,.12)}
+.res-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+
+/* ---- うまくいかないとき ---- */
+.help{margin-top:30px;border-top:1px solid var(--line);padding-top:6px}
+.help>summary{cursor:pointer;font-weight:700;padding:14px 0;min-height:48px;display:flex;align-items:center}
+.help ul{padding-left:1.2em;max-width:76ch;display:grid;gap:8px;font-size:.9rem;margin-bottom:12px}
+
+/* ---- 画面が狭いとき ---- */
+@media (max-width:980px){
+  .board{grid-template-columns:minmax(0,1fr);gap:20px}
+  .watch{display:contents}
+  .stage{order:1}.answer{order:2;position:static}.ops{order:3}.tune{order:4}
+  .res-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:640px){
-  .wrap{padding-top:max(16px,env(safe-area-inset-top));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
-  h1{font-size:1.35rem}
-  .lead{font-size:.9rem;margin-bottom:14px}
-  /* 並び順: 映像 → 結果 → 手順 → 調整 */
-  .layout{gap:12px}
-  .layout>div{display:contents}
-  .stage{order:1;border-radius:16px}
-  .side{order:2}
-  .flow{order:3;margin:0}
-  .settings{order:4;margin:0}
-  /* 映像が動いている間は、スクロールしても画面上部に残す */
-  .stage.live{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:5;box-shadow:0 6px 18px rgba(22,36,28,.28)}
-  .stage.live .live-zone{display:block;position:absolute;left:10px;bottom:10px;z-index:2;pointer-events:none;
-    background:rgba(22,36,28,.78);color:#fff;font-weight:700;font-size:.9rem;padding:4px 12px;border-radius:999px}
+  .app{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+  .top h1{font-size:1.2rem}.mark{width:40px;height:40px}.lead{font-size:.85rem}
+  .stage{border-radius:16px}
+  .stage.live{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:5;box-shadow:0 8px 22px rgba(21,36,27,.3)}
+  .stage.live .live-zone{display:block;position:absolute;left:10px;bottom:10px;z-index:2;pointer-events:none;background:rgba(21,36,27,.8);color:#fff;font-weight:700;font-size:.9rem;padding:4px 12px;border-radius:999px}
   .live-zone:empty{display:none!important}
-  .empty{padding:12px}
-  .how b{font-size:.95rem;margin:0}
-  .how ol{display:none}
-  /* 結果: 左に地図、右に数値 */
-  .side{display:grid;grid-template-columns:42% minmax(0,1fr);grid-template-areas:"h h" "map zone" "map dl" "st st" "en en";gap:0 14px;padding:14px}
-  .side h2{grid-area:h}
-  .engine{grid-area:en}
-  #map{grid-area:map;align-self:start}
-  .zone{grid-area:zone;margin:0;font-size:1.15rem;line-height:1.35}
-  dl{grid-area:dl;margin:8px 0 0;font-size:.82rem;gap:2px 8px}
-  .status{grid-area:st;margin-top:10px}
-  /* 手順カード */
-  .step-card{padding:14px;margin:0}
-  .stage:not(.live){aspect-ratio:16/7}
-  .step-card .controls .filebtn{padding:8px 6px;white-space:nowrap;font-size:.95rem}
-  .step-card .controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .step-card .controls .primary{grid-column:1/-1}
-  .step-card .controls .filebtn{text-align:center}
-  button,select,.filebtn{min-height:44px;padding:8px 16px}
-  select{width:100%;font-size:16px}
-  .flow-nav{gap:6px}
-  .flow-nav button{min-height:44px;flex:none;white-space:nowrap}
-  .dot:not(.dot-active) .lb{display:none}
-  .dot:not(.dot-active){padding-right:4px;gap:0}
-  .dot{min-height:36px;padding:2px 10px 2px 4px}
-  /* 調整 */
-  .settings{grid-template-columns:1fr;padding:14px}
-  input[type=range]{height:32px}
-  .chip span{padding:8px 16px;min-height:40px;display:inline-flex;align-items:center}
-  .help{padding:12px 14px}
-  .help summary{min-height:36px;display:flex;align-items:center}
+  .stage:not(.live){aspect-ratio:16/8}
+  .empty svg{width:48px;height:48px}.empty b{font-size:.95rem}.empty span{font-size:.8rem}
+  .a-line{font-size:1.45rem}
+  .answer{border-radius:22px;padding:18px}
+  .step-card .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .step-card .row .main{grid-column:1/-1;justify-content:center}
+  .step-card .filebtn{justify-content:center;white-space:nowrap;padding:8px 6px}
+  .method-row{display:grid;grid-template-columns:minmax(0,1fr)}
+  .method-row select{width:100%}
+  .method-row .main{justify-content:center}
+  .flow-nav button{min-height:44px}
+  .dot:not(.dot-active) .lb{display:none}.dot:not(.dot-active){padding-right:4px;gap:0}
+  .cols{grid-template-columns:1fr}
+  .res-lead{font-size:1.05rem}
 }
+@media (max-height:520px) and (orientation:landscape){
+  .board{grid-template-columns:minmax(0,1fr) 300px}.watch{display:block}.answer{position:static;order:0}.stage{max-height:calc(100vh - 36px)}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>うさぎ位置トラッカー</h1>
-  <p class="lead">カメラや動画の中のうさぎを見つけて、位置と動く先を表示します。</p>
-
-  <div class="layout">
+<div class="app">
+  <header class="top">
+    <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+      <rect width="48" height="48" rx="14" fill="#23402F"/>
+      <ellipse cx="18" cy="14" rx="4" ry="10" fill="#FF4F7B" transform="rotate(-8 18 14)"/>
+      <ellipse cx="30" cy="14" rx="4" ry="10" fill="#FF4F7B" transform="rotate(8 30 14)"/>
+      <circle cx="24" cy="30" r="11" fill="#F8FAF7"/>
+      <circle cx="20" cy="29" r="1.6" fill="#23402F"/><circle cx="28" cy="29" r="1.6" fill="#23402F"/>
+      <ellipse cx="24" cy="34" rx="2" ry="1.4" fill="#FF4F7B"/>
+    </svg>
     <div>
+      <h1>うさぎ位置トラッカー</h1>
+      <p class="lead">写真・動画・カメラの中からうさぎを見つけて、いまどこにいるかを答えます。</p>
+    </div>
+  </header>
+
+  <main class="board">
+    <div class="watch">
       <div class="stage" id="stage">
         <video id="video" muted playsinline></video>
         <img id="pic" alt="" hidden>
         <canvas id="overlay" width="640" height="360"></canvas>
         <div class="live-zone" id="liveZone"></div>
-        <div class="empty" id="empty"><div class="how"><b>3ステップで、うさぎの位置がわかります</b>
-          <ol><li>下の「映像を入れる」で、カメラか動画・画像を選ぶ</li><li>「探し方を選ぶ」は、迷ったらそのままでOK</li><li>右の欄に、うさぎの位置が出る</li></ol></div></div>
+        <button type="button" class="stage-btn" id="stageBtn" hidden>検出開始</button>
+        <div class="empty" id="empty"><div>
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M22 28C16 14 17 5 22 5s8 11 7 23M42 28c6-14 5-23 0-23s-8 11-7 23"/><circle cx="32" cy="40" r="17"/><circle cx="26" cy="38" r="1.5" fill="currentColor"/><circle cx="38" cy="38" r="1.5" fill="currentColor"/><path d="M30 46q2 2 4 0"/></svg>
+          <b>映像がありません</b><span>カメラか、写真・動画を入れてください</span></div></div>
       </div>
 
-      <section class="flow" id="flow" aria-label="操作手順">
+      <section class="sec ops flow" id="flow" aria-label="操作の手順">
         <div class="swiper" id="stepSwiper">
           <div class="swiper-wrapper">
             <div class="swiper-slide"><div class="step-card">
               <div class="flow-h"><span class="n">1</span><h2>映像を入れる</h2></div>
-              <div class="controls">
-                <button class="primary" id="camBtn">カメラを開始</button>
-                <label class="filebtn">動画・画像を選ぶ<input type="file" id="file" accept="video/*,image/*"></label>
-                <button id="stopBtn">停止</button>
+              <div class="row">
+                <button type="button" id="camBtn">カメラを使う</button>
+                <label class="filebtn">写真・動画を選ぶ<input type="file" id="file" accept="video/*,image/*"></label>
+                <button type="button" id="stopBtn">映像をはずす</button>
               </div>
-              <p class="hint">カメラは許可を求められます。映像を入れると、自動で次の手順へ進みます。</p>
+              <p class="hint">カメラは許可を求められます。映像を入れても、検出はまだ始まりません。次の手順で探し方を選んで、「検出開始」を押します。</p>
             </div></div>
             <div class="swiper-slide"><div class="step-card">
-              <div class="flow-h"><span class="n">2</span><h2>探し方を選ぶ</h2></div>
-              <select id="mode" class="swiper-no-swiping" aria-label="探し方">
-                <optgroup label="全部">
-                  <option value="all">全部で探す（使える方法を全部）</option>
-                </optgroup>
-                <optgroup label="AI">
-                  <option value="ai" selected>AIで探す（TensorFlow.js）</option>
-                  <option value="yolo">YOLOで探す（ONNX Runtime Web）</option>
-                  <option value="rtdetr">RT-DETRで探す（ONNX Runtime Web）</option>
-                </optgroup>
-                <optgroup label="ライブラリを使う（ネットが必要）">
-                  <option value="cv">OpenCVで探す（OpenCV.js）</option>
-                </optgroup>
-                <optgroup label="オフラインでも使える（ライブラリなし）">
-                  <option value="bg">背景を覚えて探す</option>
-                  <option value="motion">動きで探す</option>
-                  <option value="color">色で探す</option>
-                </optgroup>
-                <optgroup label="ネットがあってもなくても使える">
-                  <option value="auto">おまかせ</option>
-                </optgroup>
-              </select>
+              <div class="flow-h"><span class="n">2</span><h2>探し方を選んで、検出する</h2></div>
+              <div class="method-row">
+                <select id="mode" class="swiper-no-swiping" aria-label="探し方">
+                  <optgroup label="全部">
+                    <option value="all">全部で探す（使える方法を全部）</option>
+                  </optgroup>
+                  <optgroup label="AI">
+                    <option value="ai" selected>AIで探す（TensorFlow.js）</option>
+                    <option value="yolo">YOLOで探す（v8 / 11 / 26・自動）</option>
+                    <option value="rtdetr">RT-DETRで探す（ONNX Runtime Web）</option>
+                  </optgroup>
+                  <optgroup label="ライブラリを使う（ネットが必要）">
+                    <option value="cv">OpenCVで探す（OpenCV.js）</option>
+                  </optgroup>
+                  <optgroup label="オフラインでも使える（ライブラリなし）">
+                    <option value="bg">背景を覚えて探す</option>
+                    <option value="motion">動きで探す</option>
+                    <option value="color">色で探す</option>
+                  </optgroup>
+                  <optgroup label="ネットがあってもなくても使える">
+                    <option value="auto">おまかせ</option>
+                  </optgroup>
+                </select>
+                <button type="button" class="main" id="detectBtn"><span class="dotlive"></span><span id="detectLabel">検出開始</span></button>
+              </div>
               <p class="hint" id="modeHint"></p>
+              <div class="ask" id="allAsk" role="group" aria-labelledby="allAskT" hidden>
+                <p id="allAskT"><b>「全部で探す」の設定は、どうしますか？</b></p>
+                <p class="hint">YOLO・RT-DETRのONNXモデルの選び方などです。自動なら、YOLOは26 → 11 → 8の順に試して大きさは端末で決め、RT-DETRはおすすめのモデルを使います（初回は数十MBのダウンロード）。自分で選ぶなら、「YOLO / RT-DETRのモデル」の欄で選んだ方式だけを使います。</p>
+                <div class="row"><button type="button" class="main" id="askAuto">自動で決める</button><button type="button" id="askManual">自分で選ぶ</button></div>
+              </div>
+              <p class="hint" id="allChoiceHint" hidden><span id="allChoiceText"></span> <button type="button" class="link" id="askReset">変える</button></p>
               <button type="button" id="learnBg" hidden>いまを背景として覚える</button>
-              <p class="hint">うさぎが見つかると、自動で次の手順へ進みます。</p>
+              <p class="hint">探し方を選んで「検出開始」を押すと、検出が始まります。もう一度押すと止まります。</p>
             </div></div>
             <div class="swiper-slide"><div class="step-card">
-              <div class="flow-h"><span class="n">3</span><h2>右の欄で位置を見る</h2></div>
-              <p class="hint" style="margin-top:0">ピンクの枠がうさぎに付き、右の地図に場所が出ます。点線の先は、数秒後にいそうな場所です。見つからないときは下の「調整」を変えるか、前の手順に戻って探し方を変えてください。</p>
+              <div class="flow-h"><span class="n">3</span><h2>答えを見る</h2></div>
+              <p class="hint" style="margin-top:0">「どこにいる？」に、うさぎのいる場所が言葉と地図で出ます。映像のピンクの枠が、うさぎです。点線の先は、数秒後にいそうな場所です。見つからないときは、下の「詳しい設定」で見つけやすさを下げるか、探し方を変えてください。</p>
             </div></div>
           </div>
         </div>
         <div class="flow-nav">
           <button type="button" id="prevStep">戻る</button>
           <div class="dots" id="dots"></div>
-          <button type="button" id="nextStep" class="primary">次へ</button>
+          <button type="button" id="nextStep">次へ</button>
         </div>
       </section>
 
-      <div class="settings" role="group" aria-label="調整">
-        <h2 class="adj">調整<small>見つからないときや、予測を変えたいときに使います</small></h2>
-        <div>
-          <label for="score">見つけやすさ（しきい値） <output id="scoreOut">0.25</output></label>
-          <input type="range" id="score" min="0.05" max="0.9" step="0.05" value="0.25">
-          <p class="hint">下げるほど見つかりやすく、間違いも増えます。</p>
-        </div>
-        <div>
-          <label for="horizon">何秒先まで予測するか <output id="horizonOut">1.0秒</output></label>
-          <input type="range" id="horizon" min="0.5" max="3" step="0.5" value="1">
-          <p class="hint">動画・カメラで、動きが分かったときだけ点線が出ます。</p>
-        </div>
-        <fieldset>
-          <legend>「AIで探す」「YOLOで探す」「RT-DETRで探す」（公式の80クラス）で、うさぎとして扱う分類（猫に見えることが多いです）</legend>
-          <div class="chips" id="chips"></div>
-        </fieldset>
-        <fieldset id="trackBox" class="adv">
-          <legend>追跡と未来予測</legend>
-          <div class="adv-grid">
+      <section class="sec tune" aria-label="詳しい設定">
+        <h2 class="sec-h">詳しい設定</h2>
+        <details class="acc" id="accSens">
+          <summary><span>見つけやすさと分類</span><small id="sumSens"></small></summary>
+          <div class="acc-body">
             <div>
-              <label for="tracker">追跡（動きをつなぐ）</label>
-              <select id="tracker">
-                <option value="none">使わない</option>
-                <option value="byte">ByteTrack</option>
-                <option value="bot">BoT-SORT</option>
-              </select>
+              <div class="f-label"><label for="score">見つけやすさ（しきい値）</label><output id="scoreOut">0.25</output></div>
+              <input type="range" id="score" min="0.05" max="0.9" step="0.05" value="0.25">
+              <p class="hint">下げるほど見つかりやすく、間違いも増えます。</p>
             </div>
             <div>
-              <label for="reid">BoT-SORTの見た目の特徴（ReID）</label>
-              <select id="reid">
-                <option value="auto">自動（MobileNet、なければ色）</option>
-                <option value="mobilenet">MobileNet</option>
-                <option value="color">色の分布</option>
-                <option value="off">使わない</option>
-              </select>
-            </div>
-            <div>
-              <label for="predictor">未来予測の方法</label>
-              <select id="predictor">
-                <option value="linear">直線（直近の動き）</option>
-                <option value="kalman">Kalman Filter</option>
-              </select>
+              <p class="f-label" id="clsLabel">うさぎとして扱う分類（AI・YOLO・RT-DETRの公式80クラスのとき）</p>
+              <div class="chips" id="chips" role="group" aria-labelledby="clsLabel"></div>
+              <p class="hint">うさぎは「猫」などに見えることが多いです。</p>
             </div>
           </div>
-          <p class="hint" id="trackHint"></p>
-        </fieldset>
-        <fieldset id="yoloBox" hidden>
-          <legend><span id="yoloFamily">YOLO</span>のモデル（.onnx）</legend>
-          <div class="adv-grid">
-            <div>
-              <label for="modelPick">おすすめのモデル</label>
-              <select id="modelPick"></select>
+        </details>
+        <details class="acc" id="accTrack">
+          <summary><span>追跡と未来予測</span><small id="sumTrack"></small></summary>
+          <div class="acc-body">
+            <div class="cols">
+              <div><label class="f-label" for="tracker">追跡（動きをつなぐ）</label>
+                <select id="tracker"><option value="none">使わない</option><option value="byte">ByteTrack</option><option value="bot">BoT-SORT</option></select></div>
+              <div><label class="f-label" for="reid">BoT-SORTの見た目の特徴（ReID）</label>
+                <select id="reid"><option value="auto">自動（MobileNet、なければ色）</option><option value="mobilenet">MobileNet</option><option value="color">色の分布</option><option value="off">使わない</option></select></div>
+              <div><label class="f-label" for="predictor">未来予測の方法</label>
+                <select id="predictor"><option value="linear">直線（直近の動き）</option><option value="kalman">Kalman Filter</option></select></div>
             </div>
             <div>
-              <label class="filebtn">モデルを選ぶ（.onnx）<input type="file" id="yoloFile" accept=".onnx"></label>
-              <span class="fname" id="yoloFileName"></span>
+              <div class="f-label"><label for="horizon">何秒先まで予測するか</label><output id="horizonOut">1.0秒</output></div>
+              <input type="range" id="horizon" min="0.5" max="3" step="0.5" value="1">
             </div>
-            <div>
-              <label for="yoloUrl">またはモデルのURL</label>
-              <input type="text" id="yoloUrl" placeholder="https://…/yolov8n.onnx" inputmode="url" autocomplete="off">
-            </div>
-            <div>
-              <label for="yoloNames">クラス名（自作モデルのとき・カンマ区切り）</label>
-              <input type="text" id="yoloNames" placeholder="rabbit" autocomplete="off">
-            </div>
-            <div>
-              <label for="yoloSize">入力サイズ</label>
-              <select id="yoloSize">
-                <option value="640" selected>640（ふつう）</option>
-                <option value="416">416</option>
-                <option value="320">320（速い）</option>
-              </select>
-            </div>
+            <p class="hint" id="trackHint"></p>
           </div>
-          <p class="hint">YOLOv5 / v8 / v10 / YOLO11 と、RT-DETR（Hugging Face形式・Ultralytics形式）の .onnx に対応します（FP32のみ）。「おすすめのモデル」は公開されているものを選べるようにしたもので、動作は実機で確かめてください。公式の80クラスのモデルには「うさぎ」がないので、猫・犬などとして出ます。<br><b>うさぎ（Rabbit）を含むモデル</b>: Open Images V7 で学習した <code>yolov8n-oiv7.pt</code>（601クラス）を <code>yolo export model=yolov8n-oiv7.pt format=onnx</code> で書き出して選ぶと、Rabbit だけを自動で使います。うさぎ専用に学習したモデルは、クラス名の欄に rabbit と入れてください。</p>
-        </fieldset>
-        <fieldset class="adv">
-          <legend>AIの速さ（「AIで探す」だけに効きます）</legend>
-          <div class="adv-grid">
-            <div>
-              <label for="engine">計算エンジン</label>
-              <select id="engine">
-                <option value="auto">自動（おすすめ）</option>
-                <option value="webgpu">WebGPU（最新のGPU）</option>
-                <option value="webgl">WebGL（GPU）</option>
-                <option value="wasm">WASM（GPUが弱い端末）</option>
-                <option value="cpu">CPU</option>
-              </select>
+        </details>
+        <details class="acc" id="accSpeed">
+          <summary><span>AIの速さ</span><small id="sumSpeed"></small></summary>
+          <div class="acc-body">
+            <div class="cols">
+              <div><label class="f-label" for="engine">計算エンジン</label>
+                <select id="engine"><option value="auto">自動（おすすめ）</option><option value="webgpu">WebGPU（最新のGPU）</option><option value="webgl">WebGL（GPU）</option><option value="wasm">WASM（GPUが弱い端末）</option><option value="cpu">CPU</option></select></div>
+              <div><label class="f-label" for="detw">AIに渡す画像の大きさ</label>
+                <select id="detw"><option value="320">小さめ（320px・速い）</option><option value="480" selected>ふつう（480px）</option><option value="640">大きめ（640px・細かい）</option></select></div>
+              <div><p class="f-label">別スレッド</p><label class="chip"><input type="checkbox" id="useWorker" checked><span>別スレッドで動かす（Worker）</span></label></div>
             </div>
-            <div>
-              <label for="detw">AIに渡す画像の大きさ</label>
-              <select id="detw">
-                <option value="320">小さめ（320px・速い）</option>
-                <option value="480" selected>ふつう（480px）</option>
-                <option value="640">大きめ（640px・細かい）</option>
-              </select>
-            </div>
-            <label class="chip"><input type="checkbox" id="useWorker" checked><span>別スレッドで動かす（Worker）</span></label>
+            <p class="hint">自動は、WebGPU → WebGL → WASM → CPU の順に、使える最速のものを選びます。実際に使われた方式と1回あたりの時間は、「どこにいる？」の下に出ます。</p>
           </div>
-          <p class="hint">自動は、WebGPU → WebGL → WASM → CPU の順に、使える最速のものを選びます。実際に使われた方式と1回あたりの時間は、右の欄の下に出ます。</p>
-        </fieldset>
-      </div>
+        </details>
+        <details class="acc" id="yoloBox" hidden>
+          <summary><span><span id="yoloFamily">YOLO</span>のモデル</span><small id="sumYolo"></small></summary>
+          <div class="acc-body">
+            <div id="famWrap" hidden>
+              <p class="f-label" id="famLabel">設定する方式（「全部で探す」のとき）</p>
+              <div class="seg" role="radiogroup" aria-labelledby="famLabel">
+                <label><input type="radio" name="fam" value="yolo" checked><span>YOLO</span></label>
+                <label><input type="radio" name="fam" value="rtdetr"><span>RT-DETR</span></label>
+              </div>
+            </div>
+            <div id="rtPreset" class="acc-body" style="padding:0" hidden>
+              <div>
+                <p class="f-label" id="rvLabel">モデル</p>
+                <div class="seg" role="radiogroup" aria-labelledby="rvLabel">
+                  <label><input type="radio" name="rv" value="rec" checked><span>おすすめ（自動）</span></label>
+                  <label><input type="radio" name="rv" value="custom"><span>自分のモデル</span></label>
+                </div>
+              </div>
+              <p class="picked" id="rtPicked"></p>
+            </div>
+            <div id="yoloPreset" class="acc-body" style="padding:0">
+              <div>
+                <p class="f-label" id="verLabel">バージョン</p>
+                <div class="seg" role="radiogroup" aria-labelledby="verLabel" id="verSeg">
+                  <label><input type="radio" name="yv" value="auto" checked><span>自動</span></label>
+                  <label><input type="radio" name="yv" value="26"><span>YOLO26</span></label>
+                  <label><input type="radio" name="yv" value="11"><span>YOLO11</span></label>
+                  <label><input type="radio" name="yv" value="8"><span>YOLOv8</span></label>
+                  <label><input type="radio" name="yv" value="oiv7"><span>Open Images V7</span></label>
+                  <label><input type="radio" name="yv" value="custom"><span>自分のモデル</span></label>
+                </div>
+              </div>
+              <div id="szWrap">
+                <p class="f-label" id="szLabel">大きさ（大きいほど正確で、遅い）</p>
+                <div class="seg" role="radiogroup" aria-labelledby="szLabel" id="szSeg">
+                  <label><input type="radio" name="ysz" value="auto" checked><span>自動</span></label>
+                  <label><input type="radio" name="ysz" value="n"><span>n（小）</span></label>
+                  <label><input type="radio" name="ysz" value="s"><span>s（中）</span></label>
+                  <label><input type="radio" name="ysz" value="m"><span>m（大）</span></label>
+                </div>
+              </div>
+              <p class="picked" id="yoloPicked"></p>
+            </div>
+            <div id="yoloCustom" class="acc-body" style="padding:0" hidden>
+              <div class="cols">
+                <div><label class="f-label" for="modelPick">おすすめのモデル</label><select id="modelPick"></select></div>
+                <div><p class="f-label">モデルのファイル（.onnx）</p><label class="filebtn">ファイルを選ぶ<input type="file" id="yoloFile" accept=".onnx"></label><span class="fname" id="yoloFileName"></span></div>
+                <div><label class="f-label" for="yoloUrl">またはモデルのURL</label><input type="text" id="yoloUrl" placeholder="https://…/model.onnx" inputmode="url" autocomplete="off"></div>
+                <div><label class="f-label" for="yoloNames">クラス名（自作モデルのとき・カンマ区切り）</label><input type="text" id="yoloNames" placeholder="rabbit" autocomplete="off"></div>
+              </div>
+            </div>
+            <div class="cols">
+              <div><label class="f-label" for="yoloSize">入力サイズ</label>
+                <select id="yoloSize"><option value="640" selected>640（ふつう）</option><option value="416">416</option><option value="320">320（速い）</option></select></div>
+            </div>
+            <details class="sub">
+              <summary>ONNXの入手と書き出し</summary>
+              <ul>
+                <li>公式の Hugging Face（<a href="https://huggingface.co/Ultralytics" target="_blank" rel="noopener">Ultralytics</a>）に置かれているのは .pt（PyTorch）の重みで、ONNXはありません。</li>
+                <li>ONNXは、次のコマンドで書き出せます。バージョンと大きさは、上の選択に合わせて変わります。</li>
+              </ul>
+              <div class="cmd"><code id="exportCmd">yolo export model=yolo26n.pt format=onnx opset=18</code><button type="button" id="copyCmd">コピー</button></div>
+              <ul>
+                <li>自分で書き出さなくても使えるように、公開されているONNX（YOLOv8: Quazim0t0 と webml、YOLO11: giangndm、YOLO26: besit）を、自動と各バージョンの選択に入れています。</li>
+                <li>Open Images V7 の公式モデルは、n・s・m・l・x の5つ（YOLOv8）。ONNXで公開されているものは見つからなかったので、上のコマンドで書き出して使います（<code>[1, 605, 8400]</code> の形になります）。</li>
+                <li>うさぎ（Rabbit）を含むモデルは、Open Images V7 で学習した <code>yolov8n-oiv7.pt</code>（601クラス）です。書き出して「自分のモデル」で選ぶと、Rabbit だけを自動で使います。</li>
+                <li>FP16のモデルには対応していません。FP32で書き出してください。</li>
+              </ul>
+            </details>
+          </div>
+        </details>
+      </section>
     </div>
 
-    <aside class="side" aria-live="polite">
-      <h2>うさぎの位置</h2>
-      <canvas id="map" width="480" height="270"></canvas>
-      <p class="zone" id="zone">見つかりません<small>映像を開始すると表示されます</small></p>
-      <dl>
-        <dt>横 (x)</dt><dd id="xOut">—</dd>
-        <dt>縦 (y)</dt><dd id="yOut">—</dd>
-        <dt>ピクセル</dt><dd id="pxOut">—</dd>
-        <dt>速さ</dt><dd id="spOut">—</dd>
-        <dt>確からしさ</dt><dd id="scOut">—</dd>
+    <aside class="answer" id="answer" aria-live="polite" aria-label="どこにいる？">
+      <div class="a-state"><span id="status">待機中</span></div>
+      <h2 class="a-line" id="zone"><span>映像を入れて、</span><span>「検出開始」を押してください</span></h2>
+      <div class="a-map"><canvas id="map" width="640" height="360" aria-label="うさぎのいる場所の地図"></canvas></div>
+      <p class="a-agree" id="agree"></p>
+      <ul class="a-methods" id="ansMethods"></ul>
+      <dl class="facts">
+        <div><dt>横 (x)</dt><dd id="xOut">—</dd></div>
+        <div><dt>縦 (y)</dt><dd id="yOut">—</dd></div>
+        <div><dt>確からしさ</dt><dd id="scOut">—</dd></div>
+        <div><dt>ピクセル</dt><dd id="pxOut">—</dd></div>
+        <div><dt>速さ</dt><dd id="spOut">—</dd></div>
       </dl>
-      <div class="status" id="status">待機中</div>
-      <div class="engine" id="engineInfo"></div>
+      <p class="a-sum" id="ansSum"></p>
+      <p class="engine" id="engineInfo"></p>
     </aside>
-  </div>
+  </main>
 
-  <section class="results" id="results" aria-label="結果">
+  <section class="results" id="results" aria-label="結果と記録">
     <div class="res-head">
-      <h2>結果</h2>
+      <h2>結果と記録</h2>
       <label class="chip"><input type="checkbox" id="recOn" checked><span>記録する</span></label>
     </div>
+    <p class="res-lead" id="resLead">まだ記録がありません。検出を始めると、ここにまとめが出ます。</p>
     <div class="res-grid">
       <div class="res-map">
         <canvas id="heat" width="640" height="360" aria-label="いた場所のヒートマップと動いた道すじ"></canvas>
@@ -395,18 +472,22 @@ code{background:var(--field);padding:1px 6px;border-radius:6px;font-size:.85em}
     </div>
   </section>
 
-  <details class="help"><summary>うまくいかないとき</summary>
+  <details class="help"><summary>うまくいかないとき・使い方のメモ</summary>
     <ul>
+      <li><b>検出が始まらない</b>: 映像を入れただけでは始まりません。②で探し方を選んで、「検出開始」を押してください（映像の右上のボタンでも同じです）。探し方を変えると、いったん止まります。</li>
       <li><b>カメラが開かない</b>: https か localhost で開き、ブラウザのカメラ許可を確認してください。</li>
       <li><b>「モデルを読み込めません」と出る</b>: インターネットに接続してください。最初の1回だけ読み込みます。</li>
-      <li><b>うさぎが見つからない</b>: 「見つけやすさ」を下げます。「AIで探す」なら、右下の分類（猫・犬・ぬいぐるみなど）を増やすと拾えることがあります。</li>
-      <li><b>柵で隠れてしまう</b>: ②で「動きで探す」か「色で探す」にします。</li>
+      <li><b>うさぎが見つからない</b>: 「見つけやすさ」を下げます。「AIで探す」なら、分類（猫・犬・ぬいぐるみなど）を増やすと拾えることがあります。</li>
+      <li><b>Open Images V7（Rabbit入り）</b>: 「YOLOのモデル」で「Open Images V7」を選ぶと、書き出しコマンドが出ます。書き出した .onnx を選ぶと、601クラスの中の Rabbit だけを使います。</li>
+      <li><b>RT-DETRでエラーが出る</b>: 「using ceil() … AveragePool」のように、GPU（WebGL）で動かない演算があるときは、自動でWASMなど別の方式に切り替えて、やり直します。</li>
+      <li><b>OpenCV.jsが読み込めない</b>: jsDelivr（4.10.0）→ OpenCV公式CDN（4.10.0）の順に、自動で切り替えます。</li>
+      <li><b>YOLOのバージョン</b>: 「自動」は、YOLO26 → YOLO11 → YOLOv8 の順に、読み込めたものを使います。大きさは、この端末の性能（WebGPU・コア数・メモリ・スマホかどうか）で決め、遅いときは小さいものに切り替えます。選んだモデルは「YOLOのモデル」の欄に出ます。</li>
+      <li><b>柵で隠れてしまう</b>: 「動きで探す」か「色で探す」にするか、追跡（ByteTrack / BoT-SORT）を使うと、隠れている間も位置を予測して追います（点線の枠）。</li>
       <li><b>写真で「動きで探す」が反応しない</b>: 動きがない写真では使えません。「AIで探す」か「色で探す」にしてください。</li>
-      <li><b>「色で探す」の使い方</b>: 映像（写真）の上を指やマウスでなぞって、うさぎを四角で囲みます。その色を覚えて探します。背景が似た色だと間違えるので、うさぎだけをなるべくぴったり囲んでください。ダブルクリックで覚えた色を消せます。</li>
-      <li><b>「背景を覚えて探す」の使い方</b>: うさぎがいない状態で「いまを背景として覚える」を押します。そのあと、背景と違うところ（うさぎ）を探します。カメラは動かさないでください。写真のときは、まず背景の写真を選んで「覚える」を押し、次にうさぎの写った同じ大きさの写真を選びます。</li>
-      <li><b>「OpenCVで探す」と「おまかせ」</b>: 動画・カメラでは背景を自動で学習して、動くものを探します。写真ではGrabCutで切り出すので、うさぎを四角で囲むと精度が上がります。「おまかせ」は、ネットがあればOpenCV.jsを使い、なければ自動で「背景を覚えて探す」に切り替わります。</li>
-      <li><b>追跡（ByteTrack / BoT-SORT）と Kalman Filter</b>: 調整の「追跡と未来予測」で選びます。追跡を使うと、柵などで検出できない間も、動きから位置を予測して追い続けます（点線の枠）。見つけやすさ（しきい値）より低い信頼度の検出も、追跡のために使います。予測の方法を Kalman Filter にすると、予測の丸の大きさで不確かさがわかります。</li>
-      <li><b>「全部で探す」と「結果」</b>: 準備ができている検出方法（AI・YOLO・RT-DETR・OpenCV・背景・動き・色）を全部動かして、枠を1つに合わせます。モデルの読み込みが終わっていない方法は、終わってから自動で加わります。どの方法が使われたか、方法ごとの結果は、下の「結果」欄の表で比べられます。「結果」欄では、いた場所のヒートマップ、動いた道すじ、速さや場所の割合を見られ、CSV・JSON・画像で保存できます。</li>
+      <li><b>「色で探す」の使い方</b>: 映像（写真）の上を指やマウスでなぞって、うさぎを四角で囲みます。その色を覚えて探します。ダブルクリックで覚えた色を消せます。</li>
+      <li><b>「背景を覚えて探す」の使い方</b>: うさぎがいない状態で「いまを背景として覚える」を押します。そのあと、背景と違うところ（うさぎ）を探します。カメラは動かさないでください。</li>
+      <li><b>「OpenCVで探す」と「おまかせ」</b>: 動画・カメラでは背景を自動で学習して、動くものを探します。写真ではGrabCutで切り出すので、うさぎを四角で囲むと精度が上がります。「おまかせ」は、ネットがあればOpenCV.js、なければ「背景を覚えて探す」を使います。</li>
+      <li><b>「全部で探す」と結果</b>: 準備ができている方法を全部動かして、枠を1つに合わせます。「どこにいる？」に、合わせた結果と、方法ごとの一致が出ます。下の「結果と記録」では、ヒートマップ、道すじ、速さ、場所の割合を見られ、CSV・JSON・画像で保存できます。</li>
       <li><b>AIが遅い</b>: 「AIの速さ」で、計算エンジンを自動にして、画像の大きさを小さめにしてください。</li>
     </ul></details>
 </div>
@@ -461,9 +542,10 @@ const onMode = () => {
   trail = []; last = null; prevGray = null; methodInfo = ''; resetMog(); resetTracking(); if ($('mode').value !== 'all') allInfo = null; updateHint(); updateEngineInfo();
   $('stage').classList.toggle('teach', canTeach());
   $('learnBg').hidden = !['bg', 'auto'].includes($('mode').value);
-  syncOnnxUi();
+  syncOnnxUi(); updateAllChoiceHint();
 };
 $('mode').addEventListener('change', onMode);
+$('mode').addEventListener('change', () => { if (detecting && src !== pic) stopDetect(true); stillDone = false; if ($('mode').value === 'yolo' || $('mode').value === 'rtdetr') ONNX[$('mode').value].optIn = true; $('allAsk').hidden = true; renderDetectUi(); showAnswerIdle(); if (hasSource()) setStatus('探し方を変えました。「検出開始」を押してください'); });
 
 // =====================================================================
 //  AIエンジン（TensorFlow.js + COCO-SSD）
@@ -548,7 +630,7 @@ function stopWorker() {
   if (AI.worker) { AI.worker.terminate(); AI.worker = null; }
   AI.pending.forEach(p => p.rej(new Error('reset'))); AI.pending.clear();
 }
-function resetAI() { stopWorker(); AI.model = null; AI.backend = ''; AI.ms = 0; AI.ready = null; AI.key = ''; AI.ok = false; }
+function resetAI() { stopWorker(); AI.model = null; AI.backend = ''; AI.ms = 0; AI.ready = null; AI.key = ''; AI.ok = false; AI.failMsg = ''; }
 function startWorker(pref, threads) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' }));
@@ -570,6 +652,7 @@ function startWorker(pref, threads) {
 function ensureAI() {
   const key = $('engine').value + '|' + $('useWorker').checked;
   if (AI.ready && AI.key === key) return AI.ready;
+  if (AI.failMsg && AI.failKey === key && performance.now() - AI.failAt < 20000) return Promise.reject(new Error(AI.failMsg));
   resetAI(); AI.key = key;
   const pref = $('engine').value, threads = Math.min(4, navigator.hardwareConcurrency || 2);
   const p = (async () => {
@@ -587,7 +670,7 @@ function ensureAI() {
     }
   })();
   AI.ready = p;
-  p.catch(() => { if (AI.ready === p) AI.ready = null; });
+  p.catch(e => { if (AI.ready === p) { AI.ready = null; AI.failMsg = (e && e.message) || 'AIを読み込めません'; AI.failKey = key; AI.failAt = performance.now(); } });
   p.then(() => { if (AI.ready === p) AI.ok = true; }, () => {});
   return p;
 }
@@ -630,7 +713,7 @@ async function startCamera() {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: 1280, height: 720 }, audio: false });
     src = video; pic.hidden = true; video.hidden = false;
     video.srcObject = stream; video.removeAttribute('src'); video.loop = false;
-    await video.play(); begin();
+    await video.play(); sourceReady();
   } catch (e) {
     setStatus('カメラを開けません。ブラウザのカメラ許可と、https または localhost での表示を確認してください。');
   }
@@ -645,36 +728,83 @@ $('file').onchange = async e => {
     video.pause(); video.hidden = true; pic.hidden = false; src = pic; onMode();
     pic.src = URL.createObjectURL(f);
     try { await pic.decode(); } catch (e) { setStatus('画像を読み込めません'); return; }
-    begin(); return;
+    sourceReady(); return;
   }
   src = video; pic.hidden = true; video.hidden = false;
   video.src = URL.createObjectURL(f); video.loop = true;
-  await video.play(); begin();
+  await video.play(); sourceReady();
 };
 $('stopBtn').onclick = () => {
-  running = false;
+  stopDetect(true);
   if (video.srcObject) { video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
-  video.pause(); $('empty').style.display = ''; $('stage').classList.remove('live'); $('liveZone').textContent = ''; setStatus('停止しました'); goStep(0);
+  video.pause(); video.removeAttribute('src'); pic.removeAttribute('src');
+  $('empty').style.display = ''; $('stage').classList.remove('live'); $('stage').style.aspectRatio = ''; $('liveZone').textContent = '';
+  ctx.clearRect(0, 0, ov.width, ov.height); last = null; trail = []; showAnswerIdle(); renderDetectUi(); setStatus('映像をはずしました'); goStep(0);
 };
 
-async function begin() {
-  advanced = false; goStep(1);
-  $('stage').classList.add('live');
-  $('empty').style.display = 'none';
-  trail = []; last = null; prevGray = null; lost = 0;
+// ---- 検出の始めかた: 映像を入れる → 探し方を選ぶ → 「検出開始」を押す ----
+let detecting = false, stillDone = false;
+const hasSource = () => src === pic ? !!(pic.getAttribute('src') && !pic.hidden && pic.complete && pic.naturalWidth > 0) : !!((video.srcObject || video.getAttribute('src')) && video.readyState >= 2);
+function renderDetectUi() {
+  const lbl = detecting ? '検出を止める' : (src === pic && stillDone ? 'もう一度検出' : '検出開始');
+  $('detectBtn').classList.toggle('on', detecting); $('detectLabel').textContent = lbl;
+  const sb = $('stageBtn'); sb.hidden = !hasSource(); sb.classList.toggle('on', detecting); sb.textContent = (detecting ? '■ ' : '▶ ') + lbl;
+  $('answer').classList.toggle('live', detecting);
+}
+function sourceReady() { // 映像を入れた。検出はまだしない
+  stopDetect(true); stillDone = false;
+  $('empty').style.display = 'none'; $('stage').classList.add('live');
+  const [vw, vh] = dims(); if (vw && vh) { $('stage').style.aspectRatio = vw + ' / ' + vh; ov.width = vw; ov.height = vh; }
+  ctx.clearRect(0, 0, ov.width, ov.height);
+  trail = []; last = null; prevGray = null; lost = 0; advanced = false;
+  resetMog(); resetTracking(); recClear(); if (!bgTaught) bgModel = null; onMode();
+  goStep(1); showAnswerIdle(); renderDetectUi();
+  setStatus('映像を入れました。探し方を選んで「検出開始」を押してください');
+}
+let allChoice = null; // 全部で探すときの設定: 'auto'（自動で決める）/ 'manual'（自分で選ぶ）
+function updateAllChoiceHint() {
+  const on = $('mode').value === 'all' && !!allChoice; $('allChoiceHint').hidden = !on;
+  $('allChoiceText').textContent = allChoice === 'auto' ? '全部で探す: ONNXなどの設定は「自動で決める」にしています。' : '全部で探す: ONNXなどの設定は「自分で選ぶ」にしています。';
+}
+function showAllAsk() { $('allAsk').hidden = false; goStep(1); setStatus('「全部で探す」の設定を、自動で決めるか、自分で選ぶかを選んでください'); $('askAuto').focus(); }
+function chooseAll(c) {
+  allChoice = c; $('allAsk').hidden = true; updateAllChoiceHint();
+  if (c === 'auto') { // YOLOは自動（26→11→8・大きさは端末で決める）、RT-DETRはおすすめのモデル
+    ONNX.yolo.optIn = ONNX.rtdetr.optIn = true; setRadio('yv', 'auto'); setRadio('ysz', 'auto'); setRadio('rv', 'rec'); resetOnnx(); syncOnnxUi(); startDetect();
+  } else { // 自分で選ぶ: 設定を開いて、選んだ方式だけを使う
+    $('yoloBox').hidden = false; $('yoloBox').open = true; syncOnnxUi();
+    setStatus('「YOLO / RT-DETRのモデル」で選んでから、もう一度「検出開始」を押してください。選ばなかった方式は使いません');
+    $('yoloBox').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+$('askAuto').onclick = () => chooseAll('auto'); $('askManual').onclick = () => chooseAll('manual');
+$('askReset').onclick = () => { allChoice = null; updateAllChoiceHint(); showAllAsk(); };
+async function startDetect() {
+  if (!hasSource()) { setStatus('先に、映像を入れてください'); goStep(0); return; }
+  if ($('mode').value === 'all' && !allChoice) { showAllAsk(); return; }
+  advanced = false; trail = []; last = null; prevGray = null; lost = 0;
   resetMog(); resetTracking(); recClear(); if (!bgTaught) bgModel = null; onMode();
   if (src === pic) { running = false; await analyze(); return; }
+  detecting = true; renderDetectUi();
   if ($('mode').value === 'ai') {
     setStatus('AIを準備中…');
     try { await ensureAI(); } catch (e) { setStatus(e.message); }
   }
+  if (!detecting) return; // 準備中に止められた
   if (!running) { running = true; requestAnimationFrame(loop); }
-  setStatus($('mode').value === 'color' && !colorModel ? '映像の上で、うさぎをなぞって囲んでください' : '追跡中');
+  setStatus($('mode').value === 'color' && !colorModel ? '映像の上で、うさぎをなぞって囲んでください' : '検出しています');
 }
+function stopDetect(silent) { running = false; detecting = false; renderDetectUi(); if (!silent) setStatus('検出を止めました'); }
+$('detectBtn').onclick = $('stageBtn').onclick = () => { if (detecting && src !== pic) stopDetect(); else if (!detecting) startDetect(); };
+async function begin() { sourceReady(); await startDetect(); } // 互換用: 映像を入れてすぐ検出する
 
 // 画像用: 1回だけ検出する（設定を変えたときも再実行）
 async function analyze() {
   const md = $('mode').value;
+  detecting = true; renderDetectUi();
+  try { await analyze0(md); } finally { detecting = false; stillDone = true; renderDetectUi(); }
+}
+async function analyze0(md) {
   while (busy) await sleep(30);
   trail = []; last = null; lost = 0; pred = null; resetTracking(); recClear();
   if (md === 'all') { setStatus('使える方法を準備中…'); await prepareAll(25000); }
@@ -691,7 +821,7 @@ async function analyze() {
   }
   if (last) setStatus(`検出しました（${last.label}${last.score == null ? '' : ' ' + Math.round(last.score * 100) + '%'}）`);
 }
-const reanalyze = () => { if (src === pic && pic.src && !pic.hidden) analyze(); };
+const reanalyze = () => { if (src === pic && stillDone && !detecting && hasSource()) analyze(); };
 ['score', 'mode'].forEach(id => $(id).addEventListener('change', reanalyze));
 $('chips').addEventListener('change', reanalyze);
 
@@ -724,6 +854,7 @@ async function step(now) {
     update(det, now, vw, vh);
     draw(vw, vh);
     drawMap();
+    refreshAnswer();
     updateEngineInfo();
   } catch (e) {
     if (e.message !== 'reset') { console.error(e); setStatus(/^(AI|OpenCV|YOLO|RT-DETR)/.test(e.message) ? e.message : 'エラー: ' + e.message); }
@@ -946,24 +1077,46 @@ function detectBg(vw, vh) {
 // =====================================================================
 let cvLoading = null, cvState = 'idle', mog = null, mogN = 0;
 const cvReady = () => !!(window.cv && window.cv.Mat);
+const CV_SOURCES = [ // OpenCV 4.10.0 を優先。読み込めなければ、次のURLに自動で切り替える
+  { name: 'jsDelivr（4.10.0）', url: 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js' },
+  { name: 'OpenCV公式CDN（4.10.0）', url: 'https://docs.opencv.org/4.10.0/opencv.js' }
+];
+let cvSource = '', cvLastErr = '';
+function loadScriptOnce(url, cors) {
+  return new Promise((res, rej) => {
+    const el = document.createElement('script'); el.src = url; el.async = true; if (cors) el.crossOrigin = 'anonymous';
+    const t = setTimeout(() => { el.remove(); rej(new Error('時間切れ')); }, 45000);
+    el.onload = () => { clearTimeout(t); res(el); };
+    el.onerror = () => { clearTimeout(t); el.remove(); rej(new Error('読み込めません')); }; // 公式CDNは、別のサイトからの読み込みを拒否(NotSameOrigin)することがある
+    document.head.appendChild(el);
+  });
+}
+async function cvReadyWait(ms) { // cv が Promise のとき・あとから準備できるとき・すぐ使えるとき、の3通りに対応
+  const t0 = performance.now();
+  if (window.cv && typeof window.cv.then === 'function') { try { window.cv = await window.cv; } catch (e) {} }
+  while (!cvReady() && performance.now() - t0 < ms) await sleep(100);
+  return cvReady();
+}
 function loadCV() {
   if (cvReady()) return Promise.resolve();
   if (cvLoading) return cvLoading;
-  cvLoading = new Promise((res, rej) => {
-    const el = document.createElement('script');
-    el.src = 'https://docs.opencv.org/4.10.0/opencv.js'; el.async = true;
-    const fail = m => { cvLoading = null; el.remove(); rej(new Error(m)); };
-    const t = setTimeout(() => fail('timeout'), 40000);
-    el.onerror = () => { clearTimeout(t); fail('load error'); };
-    el.onload = async () => {
-      try {
-        if (window.cv && typeof window.cv.then === 'function') window.cv = await window.cv;
-        if (cvReady()) { clearTimeout(t); res(); }
-        else window.cv.onRuntimeInitialized = () => { clearTimeout(t); res(); };
-      } catch (e) { clearTimeout(t); fail(String(e)); }
-    };
-    document.head.appendChild(el);
-  });
+  cvLoading = (async () => {
+    const errs = [];
+    for (const s of CV_SOURCES) {
+      for (const cors of [false, true]) { // 1回目: ふつうに読み込む。ダメなら、CORS付きでもう1回
+        try {
+          setStatus(`OpenCV.jsを読み込み中…（${s.name}）`);
+          const el = await loadScriptOnce(s.url, cors);
+          if (await cvReadyWait(40000)) { cvSource = s.name; cvLastErr = ''; return; }
+          el.remove(); try { window.cv = undefined; } catch (e) {}
+          throw new Error('初期化できません');
+        } catch (e) { errs.push(`${s.name}${cors ? '（CORS付き）' : ''}: ${e.message}`); if (e.message === '時間切れ' || e.message === '初期化できません') break; }
+      }
+    }
+    cvLastErr = errs.join(' ／ ');
+    throw new Error('OpenCV.jsを読み込めません（' + cvLastErr + '）');
+  })();
+  cvLoading.catch(() => { cvLoading = null; });
   return cvLoading;
 }
 window.addEventListener('online', () => { if (cvState === 'failed') cvState = 'idle'; });
@@ -972,17 +1125,17 @@ async function ensureCV(waitMs) { // 読み込めたら true、ネットがな�
   if (cvState === 'failed' || !navigator.onLine) return false;
   try {
     setStatus('OpenCV.jsを読み込み中…（初回は少し時間がかかります）');
-    await Promise.race([loadCV(), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), waitMs))]);
+    await Promise.race([loadCV(), new Promise((_, r) => setTimeout(() => r(new Error('間に合いませんでした')), waitMs))]);
     return cvReady();
-  } catch (e) { cvState = 'failed'; return false; }
+  } catch (e) { if (cvLoading === null || /読み込めません/.test(e.message)) cvState = 'failed'; return false; }
 }
 function resetMog() { if (mog) { try { mog.delete(); } catch (e) {} } mog = null; mogN = 0; }
 async function detectCVMode(vw, vh) {
-  if (!(await ensureCV(60000))) throw new Error('OpenCV.jsを読み込めません。ネットに接続するか、「おまかせ」「背景を覚えて探す」を使ってください');
+  if (!(await ensureCV(60000))) throw new Error('OpenCV.jsを読み込めません' + (cvLastErr ? '（' + cvLastErr + '）' : '') + '。ネットに接続するか、「おまかせ」「背景を覚えて探す」を使ってください');
   return runCV(vw, vh);
 }
 function runCV(vw, vh) {
-  methodInfo = 'OpenCV.js（' + (src === pic ? 'GrabCut' : 'MOG2') + '）';
+  methodInfo = 'OpenCV.js（' + (cvSource ? cvSource + '・' : '') + (src === pic ? 'GrabCut' : 'MOG2') + '）';
   return src === pic ? cvGrabCut(vw, vh) : cvMog(vw, vh);
 }
 const mc = document.createElement('canvas'), mcx = mc.getContext('2d', { willReadFrequently: true });
@@ -1473,81 +1626,206 @@ updateTrackHint();
 const ORT_VER = '1.20.1';
 const COCO = 'person,bicycle,car,motorcycle,airplane,bus,train,truck,boat,traffic light,fire hydrant,stop sign,parking meter,bench,bird,cat,dog,horse,sheep,cow,elephant,bear,zebra,giraffe,backpack,umbrella,handbag,tie,suitcase,frisbee,skis,snowboard,sports ball,kite,baseball bat,baseball glove,skateboard,surfboard,tennis racket,bottle,wine glass,cup,fork,knife,spoon,bowl,banana,apple,sandwich,orange,broccoli,carrot,hot dog,pizza,donut,cake,chair,couch,potted plant,bed,dining table,toilet,tv,laptop,mouse,remote,keyboard,cell phone,microwave,oven,toaster,sink,refrigerator,book,clock,vase,scissors,teddy bear,hair drier,toothbrush'.split(',');
 const OIV7_KEY = { 7: 'Animal', 96: 'Cat', 160: 'Dog', 235: 'Hamster', 246: 'Hedgehog', 321: 'Mammal', 343: 'Mouse', 402: 'Porcupine', 411: 'Rabbit', 488: 'Squirrel' };
+// ---- YOLOのバージョン（v8 / 11 / 26）と大きさ（n / s / m）、自動選び ----
+//   公式の Hugging Face（Ultralytics）には .pt だけで ONNX がないため、公開されている ONNX を使う
+//   Open Images V7（Rabbit入り）は、ONNXが見つからなかったので「自分のモデル」で指定する
 const HF = 'https://huggingface.co/';
-const RECOMMEND = {
-  yolo: [
-    [
-      'YOLOv8n（COCO 80クラス・12.8MB）',
-      'https://huggingface.co/webml/yolov8n/resolve/main/onnx/yolov8n.onnx'
-    ],
-    [
-      'YOLO11n（COCO 80クラス・10.7MB）',
-      'https://huggingface.co/webnn/yolo11n/resolve/main/onnx/yolo11n.onnx'
-    ]
-  ],
-  rtdetr: [
-    [
-      'RT-DETR r34vd 量子化（33.3MB）',
-      'https://huggingface.co/onnx-community/rtdetr_r34vd/resolve/main/onnx/model_quantized.onnx'
-    ],
-    [
-      'RT-DETR r34vd（通常版）',
-      'https://huggingface.co/onnx-community/rtdetr_r34vd/resolve/main/onnx/model.onnx'
-    ]
-  ]
+const YV = { // srcs(大きさ) = [[リポジトリ, ファイル], …]（先に書いたものから試す）
+  '26': { name: 'YOLO26', sizes: { n: null, s: null, m: null }, srcs: z => [['besit/yolo-onnx', `yolo26${z}.onnx`]] },
+  '11': { name: 'YOLO11', sizes: { n: 10.7, s: 38, m: 80.6 }, srcs: z => [['giangndm/yolo11-onnx', `yolo11${z}_640.onnx`]] },
+  '8': { name: 'YOLOv8', sizes: { n: 12.8, m: 104 }, srcs: z => z === 'n' ? [['Quazim0t0/yolov8-onnx', 'yolov8n.onnx'], ['webml/yolov8n', 'onnx/yolov8n.onnx']] : [['Quazim0t0/yolov8-onnx', `yolov8${z}.onnx`]] }
 };
-const newSlot = () => ({ buf: null, key: '', fname: '', url: '', names: '', sess: null, skey: '', eps: [], ms: 0 });
-const ONNX = { yolo: newSlot(), rtdetr: newSlot() };
-const isOnnx = () => $('mode').value === 'yolo' || $('mode').value === 'rtdetr';
-const resetOnnx = () => { ONNX.yolo.sess = ONNX.rtdetr.sess = null; };
-const yc = document.createElement('canvas'), ycx = yc.getContext('2d', { willReadFrequently: true });
-function syncOnnxUi() { // 選んでいる方式（YOLO / RT-DETR）のモデル設定を、画面に出す
-  const m = $('mode').value; $('yoloBox').hidden = !isOnnx(); if (!isOnnx()) return;
-  const f = ONNX[m];
-  $('yoloFamily').textContent = m === 'yolo' ? 'YOLO' : 'RT-DETR';
-  $('yoloFileName').textContent = f.fname; $('yoloUrl').value = f.url; $('yoloNames').value = f.names;
-  $('modelPick').innerHTML = '<option value="">おすすめのモデルから選ぶ…</option>' + RECOMMEND[m].map(([l, u]) => `<option value="${u}">${l}</option>`).join('');
+const radio = name => (document.querySelector(`input[name=${name}]:checked`) || {}).value;
+const setRadio = (name, v) => { const el = document.querySelector(`input[name=${name}][value="${v}"]`); if (el) { el.checked = true; } };
+const yoloCustom = () => ['custom', 'oiv7'].includes(radio('yv') || 'auto');
+function deviceTier() { // この端末に合う大きさ: スマホ・弱い端末は n、ふつうのPCは s、強いPCは m
+  const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4, gpu = !!navigator.gpu;
+  const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 700);
+  let size = 'n';
+  if (!mobile && cores >= 6 && mem >= 4) size = 's';
+  if (!mobile && gpu && cores >= 8 && mem >= 8) size = 'm';
+  return { size, why: `この端末: ${gpu ? 'WebGPUあり' : 'WebGPUなし'}・${cores}コア・メモリ${navigator.deviceMemory ? navigator.deviceMemory + 'GB' : '不明'}${mobile ? '・スマホやタブレット' : ''}` };
 }
+function yoloChoice(v, size) { // 指定の大きさが無いバージョン（v8のsなど）は、近い大きさにする。置き場所が複数あれば、全部を候補にする
+  const d = YV[v], order = ['n', 's', 'm'], i = order.indexOf(size);
+  const z = [...order.slice(0, i + 1).reverse(), ...order.slice(i + 1)].find(k => k in d.sizes);
+  return d.srcs(z).map(([repo, file]) => ({ ver: v, size: z, url: HF + repo + '/resolve/main/' + file, label: d.name + z, mb: d.sizes[z], src: repo }));
+}
+function yoloPlan() { // 使うモデルの候補を、試す順に並べる。自分のモデル・Open Images V7 のときは null
+  if (yoloCustom()) return null;
+  const ver = radio('yv') || 'auto';
+  const t = deviceTier(), want = radio('ysz') || 'auto', size = ONNX.yolo.forceSize || (want === 'auto' ? t.size : want);
+  const vers = ver === 'auto' ? ['26', '11', '8'] : [ver];
+  return { ver, size, auto: ver === 'auto', autoSize: want === 'auto' && !ONNX.yolo.forceSize, why: t.why, list: vers.flatMap(v => yoloChoice(v, size)) };
+}
+const RT_REC = [
+  { url: HF + 'onnx-community/rtdetr_r34vd/resolve/main/onnx/model_quantized.onnx', label: 'RT-DETR r34vd（量子化）', mb: 33, src: 'onnx-community/rtdetr_r34vd' },
+  { url: HF + 'onnx-community/rtdetr_r34vd/resolve/main/onnx/model.onnx', label: 'RT-DETR r34vd', mb: 128, src: 'onnx-community/rtdetr_r34vd' }
+];
+const rtPlan = () => radio('rv') === 'custom' ? null : { list: RT_REC, auto: false };
+const planOf = fam => fam === 'yolo' ? yoloPlan() : rtPlan();
+const RECOMMEND = {
+  yolo: [['YOLOv8n（Quazim0t0・12.8MB）', HF + 'Quazim0t0/yolov8-onnx/resolve/main/yolov8n.onnx'], ['YOLOv8n（webml・12.8MB）', HF + 'webml/yolov8n/resolve/main/onnx/yolov8n.onnx'],
+         ['YOLO11n（giangndm・10.7MB）', HF + 'giangndm/yolo11-onnx/resolve/main/yolo11n_640.onnx']],
+  rtdetr: [['RT-DETR r34vd 量子化（33MB）', RT_REC[0].url], ['RT-DETR r34vd（128MB）', RT_REC[1].url]]
+};
+const newSlot = () => ({ buf: null, key: '', fname: '', url: '', names: '', sess: null, skey: '', eps: [], ms: 0, picked: null, plan: null, forceSize: null, slow: 0, optIn: false, excluded: null, curBuf: null });
+const ONNX = { yolo: newSlot(), rtdetr: newSlot(), uiFam: 'yolo' };
+const famNow = () => $('mode').value === 'rtdetr' ? 'rtdetr' : $('mode').value === 'yolo' ? 'yolo' : ONNX.uiFam; // 設定画面が、いまどちらの方式の設定か
+const isOnnx = () => ['yolo', 'rtdetr', 'all'].includes($('mode').value);
+const dropSess = fam => { ONNX[fam].sess = null; ONNX[fam].excluded = null; };
+const resetOnnx = () => { dropSess('yolo'); dropSess('rtdetr'); };
+const yc = document.createElement('canvas'), ycx = yc.getContext('2d', { willReadFrequently: true });
+function onnxWant(fam) { // いまの設定で使うはずのモデル（変わったら読み込み直す）
+  const s = ONNX[fam], tail = [$('engine').value, $('useWorker').checked].join('|'), plan = planOf(fam);
+  return plan ? 'preset:' + plan.list.map(c => c.url).join('+') + '|' + tail : [s.key, tail].join('|');
+}
+function updatePicked(fam) {
+  const s = ONNX[fam], mb = c => c.mb ? `約${c.mb}MB` : 'サイズ不明';
+  if (fam === 'rtdetr') {
+    const plan = rtPlan(), el = $('rtPicked'), used = s.picked && s.sess && s.skey === onnxWant('rtdetr');
+    el.textContent = !plan ? '自分のモデルを使います。下で、ファイルかURLを指定してください。'
+      : used ? `使っているモデル: ${s.picked.label}（${s.picked.src}・${mb(s.picked)}）` : `${plan.list[0].label}（${plan.list[0].src}・${mb(plan.list[0])}）を使います。読み込めないときは、通常版（約128MB）を試します`;
+    $('sumYolo').textContent = used ? s.picked.label : (plan ? 'おすすめ' : (s.fname || s.url || '未指定'));
+    $('exportCmd').textContent = 'yolo export model=rtdetr-l.pt format=onnx';
+    return;
+  }
+  const plan = yoloPlan(), el = $('yoloPicked'), ver = radio('yv') || 'auto', t = deviceTier();
+  const szWant = radio('ysz') || 'auto', size = szWant === 'auto' ? t.size : szWant;
+  const cmdModel = ver === 'oiv7' ? `yolov8${size === 'm' ? 'm' : size}-oiv7` : (plan ? plan.list[0].label : 'YOLO26' + size).toLowerCase();
+  $('exportCmd').textContent = `yolo export model=${cmdModel}.pt format=onnx opset=18`;
+  if (ver === 'oiv7') { el.textContent = 'Open Images V7（601クラス）。Rabbit（うさぎ）だけを自動で使います。ONNXで公開されているものは見つからなかったので、公式の重み（yolov8n / s / m-oiv7.pt）を、下のコマンドでONNXに書き出して、ファイルかURLで指定してください。'; $('sumYolo').textContent = 'Open Images V7'; return; }
+  if (!plan) { el.textContent = '自分のモデルを使います。下で、ファイルかURLを指定してください。'; $('sumYolo').textContent = s.fname || s.url || '未指定'; return; }
+  const used = s.picked && s.sess && s.skey === onnxWant('yolo');
+  el.textContent = used ? `使っているモデル: ${s.picked.label}（${s.picked.src}・${mb(s.picked)}）${plan.autoSize ? ' ／ ' + plan.why + ' → 大きさ ' + plan.size : ''}`
+    : plan.auto ? `自動: ${[...new Set(plan.list.map(c => c.label))].join(' → ')} の順に試します（${plan.why} → 大きさ ${plan.size}）`
+    : `${plan.list[0].label}（${plan.list[0].src}・${mb(plan.list[0])}）を使います${plan.autoSize ? '（' + plan.why + ' → 大きさ ' + plan.size + '）' : ''}`;
+  $('sumYolo').textContent = used ? s.picked.label : (plan.auto ? '自動' : plan.list[0].label);
+}
+function syncOnnxUi() { // 選んでいる方式（YOLO / RT-DETR）のモデル設定を、画面に出す
+  $('yoloBox').hidden = !isOnnx(); if (!isOnnx()) return;
+  const fam = famNow(), f = ONNX[fam], yolo = fam === 'yolo', all = $('mode').value === 'all';
+  if (!f.opened) { $('yoloBox').open = true; f.opened = true; }
+  $('famWrap').hidden = !all; setRadio('fam', fam);
+  $('yoloFamily').textContent = all ? 'YOLO / RT-DETR' : (yolo ? 'YOLO' : 'RT-DETR');
+  $('yoloPreset').hidden = !yolo; $('rtPreset').hidden = yolo;
+  $('szWrap').hidden = yolo && radio('yv') === 'custom';
+  const custom = yolo ? yoloCustom() : radio('rv') === 'custom';
+  $('yoloCustom').hidden = !custom;
+  $('yoloFileName').textContent = f.fname; $('yoloUrl').value = f.url; $('yoloNames').value = f.names;
+  $('modelPick').innerHTML = '<option value="">おすすめのモデルから選ぶ…</option>' + RECOMMEND[fam].map(([l, u]) => `<option value="${u}">${l}</option>`).join('');
+  updatePicked(fam);
+}
+let reTimer = 0;
+const afterChoice = fam => { dropSess(fam); ONNX[fam].optIn = true; syncOnnxUi(); clearTimeout(reTimer); reTimer = setTimeout(reanalyze, 700); }; // 続けて選ぶとき、途中のモデルを読み込まない
+document.querySelectorAll('input[name=yv],input[name=ysz]').forEach(el => el.addEventListener('change', () => { ONNX.yolo.forceSize = null; afterChoice('yolo'); }));
+document.querySelectorAll('input[name=rv]').forEach(el => el.addEventListener('change', () => afterChoice('rtdetr')));
+document.querySelectorAll('input[name=fam]').forEach(el => el.addEventListener('change', () => { ONNX.uiFam = radio('fam'); syncOnnxUi(); }));
+$('copyCmd').onclick = async () => { try { await navigator.clipboard.writeText($('exportCmd').textContent); setStatus('コマンドをコピーしました'); } catch (e) { setStatus('コピーできませんでした。コマンドを選んでコピーしてください'); } };
 $('yoloFile').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f || !isOnnx()) return;
-  const s = ONNX[$('mode').value];
-  s.buf = await f.arrayBuffer(); s.key = 'file:' + f.name + ':' + f.size; s.sess = null; s.fname = f.name; s.url = '';
+  const fam = famNow(), s = ONNX[fam];
+  s.buf = await f.arrayBuffer(); s.key = 'file:' + f.name + ':' + f.size; dropSess(fam); s.fname = f.name; s.url = ''; s.optIn = true;
   syncOnnxUi(); reanalyze();
 });
 $('yoloUrl').addEventListener('change', () => {
   if (!isOnnx()) return;
-  const s = ONNX[$('mode').value]; s.url = $('yoloUrl').value.trim(); s.buf = null; s.key = ''; s.sess = null; s.fname = '';
+  const fam = famNow(), s = ONNX[fam]; s.url = $('yoloUrl').value.trim(); s.buf = null; s.key = ''; dropSess(fam); s.fname = ''; s.optIn = true;
   $('yoloFileName').textContent = ''; reanalyze();
 });
 $('modelPick').addEventListener('change', () => {
   const u = $('modelPick').value; if (!u) return;
   $('yoloUrl').value = u; $('yoloUrl').dispatchEvent(new Event('change')); $('modelPick').value = '';
 });
-$('yoloNames').addEventListener('change', () => { if (isOnnx()) ONNX[$('mode').value].names = $('yoloNames').value; reanalyze(); });
+$('yoloNames').addEventListener('change', () => { if (isOnnx()) ONNX[famNow()].names = $('yoloNames').value; reanalyze(); });
 $('yoloSize').addEventListener('change', () => reanalyze());
 
+// ---- モデルのダウンロード（進み具合つき）と、読み込み済みの記憶 ----
+const MODEL_CACHE = new Map();
+async function fetchModel(url, label) {
+  if (MODEL_CACHE.has(url)) return MODEL_CACHE.get(url);
+  let r; try { r = await fetch(url); } catch (e) { throw new Error('ダウンロードできません（URL・ネット接続を確認してください）'); }
+  if (!r.ok) throw new Error('ダウンロードできません（' + r.status + '）');
+  const total = +r.headers.get('content-length') || 0; let buf;
+  if (r.body && r.body.getReader && total) {
+    const rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break;
+      parts.push(value); got += value.length;
+      setStatus(`${label}をダウンロード中… ${Math.round(got / total * 100)}%（${(got / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)}MB）`);
+    }
+    const u = new Uint8Array(got); let o = 0; for (const p of parts) { u.set(p, o); o += p.length; } buf = u.buffer;
+  } else { setStatus(label + 'をダウンロード中…'); buf = await r.arrayBuffer(); }
+  if (MODEL_CACHE.size >= 3) MODEL_CACHE.delete(MODEL_CACHE.keys().next().value);
+  MODEL_CACHE.set(url, buf); return buf;
+}
+// 計算方式（WebGPU → WebGL → WASM）の候補。動かない方式は外して、次の方式で作り直す
+function epList(s, fam) {
+  const pref = $('engine').value;
+  let l = pref === 'auto' ? ['webgpu', 'webgl', 'wasm'] : pref === 'webgpu' ? ['webgpu', 'wasm'] : pref === 'webgl' ? ['webgl', 'wasm'] : ['wasm'];
+  if (fam === 'rtdetr' && pref === 'auto') l = l.filter(x => x !== 'webgl'); // RT-DETRは、WebGLが未対応の演算（AveragePoolのceilなど）を含む
+  return l.filter(x => x === 'wasm' || !(s.excluded && s.excluded.has(x)));
+}
+async function makeSession(buf, s, fam) {
+  if (!window.ort) await loadScript(CDN + `onnxruntime-web@${ORT_VER}/dist/ort.all.min.js`);
+  ort.env.wasm.wasmPaths = CDN + `onnxruntime-web@${ORT_VER}/dist/`;
+  ort.env.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency || 2);
+  s.curBuf = buf;
+  for (;;) {
+    s.eps = epList(s, fam);
+    const make = proxy => { ort.env.wasm.proxy = proxy; return ort.InferenceSession.create(new Uint8Array(buf.slice(0)), { executionProviders: s.eps }); };
+    try { return await make($('useWorker').checked); }
+    catch (e) {
+      console.warn('別スレッドやGPUで失敗: ', s.eps, e);
+      try { return await make(false); } catch (e2) {
+        if (s.eps[0] === 'wasm') throw e2;
+        (s.excluded = s.excluded || new Set()).add(s.eps[0]); // 先頭の方式を外して、次の方式で作り直す
+      }
+    }
+  }
+}
+const EPN = { webgpu: 'WebGPU', webgl: 'WebGL', wasm: 'WASM' };
+async function runOnnx(s, fam, feeds) { // 実行時に「この方式では未対応」と出たら、方式を切り替えて、やり直す
+  for (let i = 0; i < 3; i++) {
+    try { return await s.sess.run(feeds); }
+    catch (e) {
+      const cur = s.eps && s.eps[0];
+      if (!s.curBuf || !cur || cur === 'wasm') throw e;
+      console.warn(cur + 'では動かない演算があります', e);
+      (s.excluded = s.excluded || new Set()).add(cur);
+      setStatus(`${EPN[cur] || cur}では動かない演算があるため、別の方式に切り替えます…`);
+      s.sess = await makeSession(s.curBuf, s, fam); s.skey = onnxWant(fam);
+      setStatus(`${EPN[s.eps[0]] || s.eps[0]}に切り替えました`);
+    }
+  }
+  return s.sess.run(feeds);
+}
 async function ensureOnnx(fam) {
-  const s = ONNX[fam], L = fam === 'yolo' ? 'YOLO' : 'RT-DETR';
+  const s = ONNX[fam], L = fam === 'yolo' ? 'YOLO' : 'RT-DETR', plan = planOf(fam), want = onnxWant(fam);
+  if (s.sess && s.skey === want) return s;
+  if (s.failWant === want && performance.now() - s.failAt < 20000) throw new Error(s.failMsg); // 失敗したばかり: しばらく読み込み直さない
+  s.sess = null;
+  const fail = m => { s.failWant = want; s.failAt = performance.now(); s.failMsg = m; return new Error(m); };
+  if (plan) { // 選べるモデル: 自動のときは、26 → 11 → 8 の順に、読み込めたものを使う
+    const tried = [];
+    for (const c of plan.list) {
+      try {
+        const buf = await fetchModel(c.url, c.label);
+        setStatus('ONNX Runtime Webを準備中…');
+        s.sess = await makeSession(buf, s, fam); s.skey = want; s.picked = c; s.plan = plan; s.slow = 0;
+        updatePicked(fam); return s;
+      } catch (e) { console.warn(c.label, e); tried.push(`${c.label}（${c.src}）: ${e.message || e}`); }
+    }
+    throw fail(`${L}のモデルを準備できません（${tried.join(' ／ ')}）。「自分のモデル」で .onnx を選ぶこともできます`);
+  }
   if (!s.buf) {
     if (!s.url) throw new Error(L + 'のモデル（.onnx）を選ぶか、URLを入れてください');
-    setStatus(L + 'のモデルをダウンロード中…（大きいと時間がかかります）');
-    let r; try { r = await fetch(s.url); } catch (e) { throw new Error(L + 'のモデルをダウンロードできません（URL・ネット接続を確認してください）'); }
-    if (!r.ok) throw new Error(L + 'のモデルをダウンロードできません（' + r.status + '）');
-    s.buf = await r.arrayBuffer(); s.key = s.url;
+    try { s.buf = await fetchModel(s.url, L + 'のモデル'); } catch (e) { throw fail(L + 'のモデルを' + e.message); }
+    s.key = s.url;
   }
-  const key = [s.key, $('engine').value, $('useWorker').checked].join('|');
-  if (s.sess && s.skey === key) return s;
-  s.sess = null; setStatus('ONNX Runtime Webを準備中…');
-  try {
-    if (!window.ort) await loadScript(CDN + `onnxruntime-web@${ORT_VER}/dist/ort.all.min.js`);
-    ort.env.wasm.wasmPaths = CDN + `onnxruntime-web@${ORT_VER}/dist/`;
-    ort.env.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency || 2);
-    const pref = $('engine').value;
-    s.eps = pref === 'auto' ? ['webgpu', 'webgl', 'wasm'] : pref === 'webgpu' ? ['webgpu', 'wasm'] : pref === 'webgl' ? ['webgl', 'wasm'] : ['wasm'];
-    const make = proxy => { ort.env.wasm.proxy = proxy; return ort.InferenceSession.create(new Uint8Array(s.buf.slice(0)), { executionProviders: s.eps }); };
-    try { s.sess = await make($('useWorker').checked); } catch (e) { console.warn('別スレッドやGPUで失敗したので、通常の方式に戻します', e); s.sess = await make(false); }
-    s.skey = key;
-  } catch (e) { console.error(e); throw new Error(L + '（ONNX Runtime Web）を準備できません: ' + (e.message || e)); }
+  setStatus('ONNX Runtime Webを準備中…');
+  try { s.sess = await makeSession(s.buf, s, fam); s.skey = onnxWant(fam); s.picked = null; }
+  catch (e) { console.error(e); throw fail(L + '（ONNX Runtime Web）を準備できません: ' + (e.message || e)); }
   return s;
 }
 function decodeYolo(t, conf) {
@@ -1631,18 +1909,22 @@ async function detectOnnx(fam, vw, vh) {
   const im = ycx.getImageData(0, 0, sz, sz).data, P = sz * sz, f = new Float32Array(3 * P);
   for (let i = 0; i < P; i++) { f[i] = im[i * 4] / 255; f[P + i] = im[i * 4 + 1] / 255; f[2 * P + i] = im[i * 4 + 2] / 255; }
   const t0 = performance.now();
-  const res = await sess.run({ [nm]: new ort.Tensor('float32', f, [1, 3, sz, sz]) });
-  const o0 = res[sess.outputNames[0]];
+  const res = await runOnnx(s, fam, { [nm]: new ort.Tensor('float32', f, [1, 3, sz, sz]) });
+  const o0 = res[s.sess.outputNames[0]];
   if (!(o0.data instanceof Float32Array)) throw new Error(L + 'のモデルが対応していない形式です（FP32のモデルを使ってください）');
   const ms = performance.now() - t0; s.ms = s.ms ? s.ms * .7 + ms * .3 : ms;
-  methodInfo = `${L}（ONNX Runtime Web）・${s.eps[0] || ''}優先・${Math.round(s.ms)}ms`;
+  methodInfo = `${s.picked ? (s.picked.label.startsWith(L) ? s.picked.label : L + ' ' + s.picked.label) : L}（ONNX Runtime Web）・${s.eps[0] || ''}優先・${Math.round(s.ms)}ms`;
+  if (fam === 'yolo' && s.plan && s.plan.autoSize && s.picked && s.picked.size !== 'n') { // 自動: 遅いときは、いちばん小さいモデルに切り替える
+    s.slow = s.ms > 700 ? s.slow + 1 : 0;
+    if (s.slow >= 5) { s.forceSize = 'n'; s.sess = null; s.slow = 0; setStatus('処理が遅いので、いちばん小さいYOLO（n）に切り替えます…'); }
+  }
   const conf = lowThr();
   let cand, n0;
   if (lb) {
     const d = decodeYolo(o0, conf); n0 = d.nc;
     cand = nms(d.boxes, 0.45).map(b => ({ x1: (b.x1 - px) / r, y1: (b.y1 - py) / r, x2: (b.x2 - px) / r, y2: (b.y2 - py) / r, s: b.s, c: b.c }));
   } else {
-    const d = decodeRtdetr(sess, res, conf, sz); n0 = d.nc;
+    const d = decodeRtdetr(s.sess, res, conf, sz); n0 = d.nc;
     cand = d.boxes.map(b => ({ x1: b.x1 * vw, y1: b.y1 * vh, x2: b.x2 * vw, y2: b.y2 * vh, s: b.s, c: b.c }));
   }
   const custom = s.names.split(/[,、\s]+/).filter(Boolean);
@@ -1693,8 +1975,10 @@ function allStatus(m) {
   };
   if (m === 'ai') return need(() => AI.ok && AI.ready, ensureAI, 'AI');
   if (m === 'yolo' || m === 'rtdetr') {
-    const s = ONNX[m]; if (!s.buf && !s.url) return { ok: false, state: 'skip', why: 'モデルが未指定です' };
-    return need(() => s.sess && s.skey === [s.key, $('engine').value, $('useWorker').checked].join('|'), () => ensureOnnx(m), ALL[m].label);
+    const s = ONNX[m], preset = planOf(m);
+    if (preset && !s.optIn) return { ok: false, state: 'skip', why: allChoice === 'manual' ? '「モデルの設定」で選ぶと加わります' : '「' + ALL[m].label + 'で探す」を選ぶと加わります（モデルを読み込むため）' };
+    if (!preset && !s.buf && !s.url) return { ok: false, state: 'skip', why: 'モデルが未指定です' };
+    return need(() => s.sess && s.skey === onnxWant(m), () => ensureOnnx(m), ALL[m].label);
   }
   if (m === 'cv') {
     if (cvReady()) return { ok: true };
@@ -1819,11 +2103,12 @@ function summaryRows(S) {
 }
 const summaryText = () => { const S = summarize(); return S ? '【うさぎ位置トラッカー 結果】\n' + summaryRows(S).map(r => r.join(': ')).join('\n') + '\nいた場所の割合: ' + ZN.map((z, i) => z + ' ' + f2(S.zonePercent[i] * 100, 0) + '%').join(' / ') : '記録がありません'; };
 function renderHeat(cvs, withSummary) {
+  if (!withSummary && REC.snap.width) cvs.height = Math.round(cvs.width * REC.snap.height / REC.snap.width);
   const W = cvs.width, H = cvs.height, c = cvs.getContext('2d'); c.clearRect(0, 0, W, H);
   c.fillStyle = '#16241C'; c.fillRect(0, 0, W, H);
   const sn = REC.snap; let ox = 0, oy = 0, dw = W, dh = H;
   if (sn.width) { const k = Math.min(W / sn.width, H / sn.height); dw = sn.width * k; dh = sn.height * k; ox = (W - dw) / 2; oy = (H - dh) / 2; c.globalAlpha = 0.55; c.drawImage(sn, ox, oy, dw, dh); c.globalAlpha = 1; }
-  const S = REC.s; if (!S.length) { c.fillStyle = '#CFE0D3'; c.font = '600 16px sans-serif'; c.textAlign = 'center'; c.fillText('まだ記録がありません', W / 2, H / 2); c.textAlign = 'left'; return; }
+  const S = REC.s; if (!S.length) { if (!withSummary) { cvs.height = Math.round(cvs.width * 0.2); } const H2 = cvs.height; c.fillStyle = '#15241B'; c.fillRect(0, 0, W, H2); c.fillStyle = '#CFE0D3'; c.font = '600 16px sans-serif'; c.textAlign = 'center'; c.fillText('まだ記録がありません', W / 2, H2 / 2 + 6); c.textAlign = 'left'; return; }
   const gw = 64, gh = Math.max(8, Math.round(gw * dh / dw)), g = new Float32Array(gw * gh);
   for (let i = 0; i < S.length; i++) { const wt = i ? Math.min(1, Math.max(0.05, S[i].t - S[i - 1].t)) : 0.2; const px = S[i].cx * gw, py = S[i].cy * gh;
     for (let y = Math.max(0, Math.floor(py) - 3); y < Math.min(gh, Math.floor(py) + 4); y++) for (let x = Math.max(0, Math.floor(px) - 3); x < Math.min(gw, Math.floor(px) + 4); x++) g[y * gw + x] += wt * Math.exp(-((x + .5 - px) ** 2 + (y + .5 - py) ** 2) / 2.5); }
@@ -1841,8 +2126,23 @@ function renderHeat(cvs, withSummary) {
   if (withSummary) { const S2 = summarize(); if (S2) { const L = summaryRows(S2).map(r => r.join(': ')); c.font = `600 ${Math.max(12, W / 56)}px sans-serif`; const lh = Math.max(16, W / 44), bh = lh * (L.length + 1) + 8;
     c.fillStyle = 'rgba(22,36,28,.82)'; c.fillRect(8, H - bh - 8, W * 0.66, bh); c.fillStyle = '#fff'; L.forEach((t, i) => c.fillText(t, 18, H - bh + lh * (i + 1) - 2)); } }
 }
+const argmax = a => a.reduce((b, v, i) => (v > a[b] ? i : b), 0);
+function refreshAnswer() {
+  const ag = $('agree'), ul = $('ansMethods');
+  if ($('mode').value === 'all' && allInfo && last) {
+    const rows = Object.keys(ALL).filter(m => allInfo.methods[m] && allInfo.methods[m].state === 'ok');
+    const withBox = rows.filter(m => allInfo.methods[m].list && allInfo.methods[m].list[0]);
+    const fx = last.x + last.w / 2, fy = last.y + last.h / 2, diag = Math.hypot(allInfo.vw, allInfo.vh);
+    const near = withBox.filter(m => { const d = allInfo.methods[m].list[0]; return Math.hypot(d.x + d.w / 2 - fx, d.y + d.h / 2 - fy) < 0.12 * diag; });
+    ag.textContent = !rows.length ? '使える方法を準備中です' : !withBox.length ? '使えた方法では、うさぎが見つかりませんでした' : `使えた${rows.length}つの方法のうち、${near.length}つが同じ場所を指しています`;
+    ul.innerHTML = withBox.map(m => { const d = allInfo.methods[m].list[0]; return `<li><i style="background:${MCOL[m]}"></i>${ALL[m].label}${d.score == null ? '' : ' ' + Math.round(d.score * 100) + '%'}</li>`; }).join('');
+  } else { ag.textContent = last && useTracker() && trackInfo ? '追跡: ' + trackInfo : ''; ul.innerHTML = ''; }
+  const S = summarize();
+  $('ansSum').textContent = S && S.samples > 1 ? `ここまでの記録: いちばん長くいたのは「${ZN[argmax(S.zonePercent)]}」（${Math.round(Math.max(...S.zonePercent) * 100)}%）。見つかった割合は ${Math.round(S.detectionRate * 100)}% です。` : '';
+}
 function renderResults() {
   const S = summarize(), dl = $('resSummary'), zt = $('zoneTable');
+  $('resLead').textContent = S ? `${S.samples > 1 ? 'このあいだ、うさぎは主に' : 'うさぎは'}「${ZN[argmax(S.zonePercent)]}」にいました${S.samples > 1 ? `（${Math.round(Math.max(...S.zonePercent) * 100)}%）` : ''}。` : 'まだ記録がありません。検出を始めると、ここにまとめが出ます。';
   renderHeat($('heat'), false);
   if (!S) { dl.innerHTML = '<dt>記録</dt><dd>まだありません</dd>'; zt.innerHTML = ''; }
   else {
@@ -1936,17 +2236,16 @@ function update0(det, now, vw, vh) {
     $('pxOut').textContent = `${Math.round(cx * vw)}, ${Math.round(cy * vh)}`;
     $('spOut').textContent = (speed * 100).toFixed(0) + ' %/秒';
     $('scOut').textContent = det.score == null ? '推定' : Math.round(det.score * 100) + ' %';
-    const col = cx < 1/3 ? '左' : cx < 2/3 ? '中央' : '右';
-    const row = cy < 1/3 ? '上' : cy < 2/3 ? '真ん中' : '下';
-    $('zone').innerHTML = `${row}・${col}<small>${det.label} を検出</small>`;
-    $('liveZone').textContent = `${row}・${col}`;
+    const zn = ZN[zoneOf({ cx, cy })];
+    $('zone').innerHTML = `うさぎは <span>画面の${zn} にいます</span><small>${det.predicted ? '見えていません。動きから予測した場所です' : det.label + ' を検出'}</small>`;
+    $('liveZone').textContent = zn;
     setStatus(det.predicted ? '見えていませんが、動きから位置を予測して追っています' : '追跡中');
   } else {
     lost++;
     if ($('predictor').value === 'kalman') pred = kalmanStep(null, now);
     if (lost > 25) { last = null; trail = []; speed = 0; kfp = null; }
     if (lost > 3 || src === pic) {
-      $('zone').innerHTML = '見つかりません<small>しきい値を下げるか、分類を増やしてみてください</small>';
+      $('zone').innerHTML = 'うさぎは <span>見つかりません</span><small>見つけやすさを下げるか、探し方を変えてみてください</small>';
       $('liveZone').textContent = '見つかりません';
       ['xOut','yOut','pxOut','spOut','scOut'].forEach(i => $(i).textContent = '—');
       const others = allPreds.map(p => `${p.class} ${Math.round(p.score * 100)}%`).join('、');
@@ -2028,26 +2327,54 @@ function rabbit(x, y, k, alpha = 1) {
   mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.arc(x - 5*k, y - 2*k, 2*k, 0, 7); mctx.arc(x + 5*k, y - 2*k, 2*k, 0, 7); mctx.fill();
   mctx.restore();
 }
+const MCOL = { ai: '#2F9E6B', yolo: '#E0A100', rtdetr: '#3A86E0', cv: '#8E5BD6', bg: '#D9534F', motion: '#1E9AA0', color: '#E07A2F' };
+function showAnswerIdle() {
+  $('zone').innerHTML = hasSource() ? '<span>探し方を選んで、</span><span>「検出開始」を押してください</span>' : '<span>映像を入れて、</span><span>「検出開始」を押してください</span>';
+  ['xOut', 'yOut', 'pxOut', 'spOut', 'scOut'].forEach(i => $(i).textContent = '—');
+  $('agree').textContent = ''; $('ansMethods').innerHTML = ''; $('ansSum').textContent = '';
+  drawMap();
+}
 function drawMap() {
   const W = mapCv.width, H = mapCv.height;
   mctx.clearRect(0, 0, W, H);
-  mctx.fillStyle = '#BFD8E2'; mctx.fillRect(0, 0, W, H);
-  mctx.strokeStyle = 'rgba(35,64,47,.25)'; mctx.lineWidth = 2;
+  mctx.fillStyle = '#EADFB9'; mctx.fillRect(0, 0, W, H); // 牧草の色の床
+  const cur = trail.length && lost <= 3 ? trail[trail.length - 1] : null;
+  if (cur) { const c = Math.min(2, Math.floor(cur.cx * 3)), r = Math.min(2, Math.floor(cur.cy * 3)); mctx.fillStyle = 'rgba(255,79,123,.2)'; mctx.fillRect(c * W / 3, r * H / 3, W / 3, H / 3); }
+  mctx.strokeStyle = 'rgba(35,64,47,.28)'; mctx.lineWidth = 2;
   for (let i = 1; i < 3; i++) {
     mctx.beginPath(); mctx.moveTo(W * i / 3, 0); mctx.lineTo(W * i / 3, H); mctx.stroke();
     mctx.beginPath(); mctx.moveTo(0, H * i / 3); mctx.lineTo(W, H * i / 3); mctx.stroke();
   }
+  mctx.font = '700 22px sans-serif'; mctx.fillStyle = 'rgba(35,64,47,.5)';
+  ZN.forEach((z, i) => mctx.fillText(z, (i % 3) * W / 3 + 12, Math.floor(i / 3) * H / 3 + 30));
   if (trail.length) {
     const p = trail[trail.length - 1];
     if (pred) {
-      mctx.setLineDash([8, 8]); mctx.strokeStyle = MOSS; mctx.lineWidth = 3;
+      mctx.setLineDash([10, 10]); mctx.strokeStyle = MOSS; mctx.lineWidth = 4;
       mctx.beginPath(); mctx.moveTo(p.cx * W, p.cy * H); mctx.lineTo(pred.cx * W, pred.cy * H); mctx.stroke(); mctx.setLineDash([]);
-      rabbit(pred.cx * W, pred.cy * H, 0.9, 0.35);
+      rabbit(pred.cx * W, pred.cy * H, 1.25, 0.35);
     }
-    if (lost <= 3) rabbit(p.cx * W, p.cy * H, 1.1);
+    if (cur) rabbit(p.cx * W, p.cy * H, 1.5);
+    if ($('mode').value === 'all' && allInfo && cur) { // 方法ごとの推定（小さい丸）
+      for (const m of Object.keys(ALL)) { const r = allInfo.methods[m], d = r && r.list && r.list[0]; if (!d) continue;
+        const x = (d.x + d.w / 2) / allInfo.vw * W, y = (d.y + d.h / 2) / allInfo.vh * H;
+        mctx.fillStyle = MCOL[m]; mctx.beginPath(); mctx.arc(x, y, 10, 0, 7); mctx.fill(); mctx.strokeStyle = '#fff'; mctx.lineWidth = 3; mctx.stroke(); }
+    }
   }
 }
 drawMap();
+
+// ---- 詳しい設定の見出し横に、いまの設定を出す ----
+function updateTuneSummary() {
+  $('sumSens').textContent = `見つけやすさ ${(+$('score').value).toFixed(2)}・分類 ${allowed().length}`;
+  const T = { none: '追跡なし', byte: 'ByteTrack', bot: 'BoT-SORT' }, P = { linear: '直線で予測', kalman: 'Kalmanで予測' };
+  $('sumTrack').textContent = `${T[$('tracker').value]}・${P[$('predictor').value]}・${(+$('horizon').value).toFixed(1)}秒先`;
+  $('sumSpeed').textContent = `${$('engine').selectedOptions[0].textContent.replace(/（.*）/, '')}・${$('detw').value}px・${$('useWorker').checked ? '別スレッド' : '同じスレッド'}`;
+}
+['score', 'horizon'].forEach(id => $(id).addEventListener('input', updateTuneSummary));
+['score', 'horizon', 'tracker', 'predictor', 'engine', 'detw', 'useWorker'].forEach(id => $(id).addEventListener('change', updateTuneSummary));
+$('chips').addEventListener('change', updateTuneSummary);
+updateTuneSummary(); renderDetectUi();
 
 // ---- 手順スライド（Swiper） ----
 const goStep = n => { if (stepSwiper) stepSwiper.slideTo(n); };
