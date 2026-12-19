@@ -7,207 +7,213 @@
 <title>うさぎ位置トラッカー</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11.1.14/swiper-bundle.min.css">
 <style>
 :root{
-  --ink:#23402F; --ink-soft:#4A6354; --mist:#E3EBE6; --paper:#F8FAF7; --line:#C6D3C9; --burrow:#15241B;
-  --nose:#FF4F7B; --nose-deep:#D6305B; --hay:#EADFB9; --straw:#CDB978; --sky:#BFD8E2;
-  --font:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;
+  color-scheme:light dark;
+  --bg:#F4F6F5; --surface:#FFFFFF; --ink:#121C17; --soft:#66756C; --line:#E0E7E2; --hover:#ECF1EE;
+  --accent:#FF4F7B; --accent-ink:#D6305B; --stage:#0E1612;
+  --map-floor:#E6EDE8; --map-grid:rgba(18,28,23,.13); --map-label:rgba(18,28,23,.36); --map-cell:rgba(255,79,123,.16); --map-line:#121C17;
+  --font:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
 }
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0C130F; --surface:#131C17; --ink:#E9F0EB; --soft:#8FA498; --line:#23302A; --hover:#1B2721; --stage:#070C09;
+  --map-floor:#1A2620; --map-grid:rgba(233,240,235,.14); --map-label:rgba(233,240,235,.34); --map-cell:rgba(255,79,123,.22); --map-line:#E9F0EB;
+}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--mist);color:var(--ink);font-family:var(--font);font-weight:500;line-height:1.65;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-weight:400;line-height:1.7;font-feature-settings:"palt";letter-spacing:.015em;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-:focus-visible{outline:3px solid var(--nose);outline-offset:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
 h1,h2,h3,p,dl,ul{margin:0}
-.app{max-width:1180px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(56px,calc(24px + env(safe-area-inset-bottom))) max(20px,env(safe-area-inset-left))}
+b{font-weight:700}
+.app{max-width:1120px;margin:0 auto;padding:max(26px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(72px,calc(32px + env(safe-area-inset-bottom))) max(24px,env(safe-area-inset-left))}
 
 /* ---- 見出し ---- */
-.top{display:flex;align-items:center;gap:14px;margin-bottom:22px}
-.mark{flex:none;width:46px;height:46px}
-.top h1{font-size:1.4rem;font-weight:900;letter-spacing:.01em;line-height:1.3}
-.lead{color:var(--ink-soft);font-size:.92rem;max-width:56ch}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.mark{flex:none;width:30px;height:30px}
+.mark .m-bg{fill:var(--ink)} .mark .m-ear{fill:var(--accent)} .mark .m-face{fill:var(--bg)} .mark .m-eye{fill:var(--ink)}
+.top h1{font-size:1rem;font-weight:700;letter-spacing:.06em}
+.lead{display:none}
 
-/* ---- 全体の並び ---- */
-.board{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:32px;align-items:start}
+/* ---- 並び ---- */
+.board{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:48px;align-items:start}
 .watch{min-width:0}
-.sec{border-top:1px solid var(--line);margin-top:26px;padding-top:20px}
-.sec-h{font-size:1.05rem;font-weight:700;margin-bottom:10px}
-.hint{color:var(--ink-soft);font-size:.85rem;line-height:1.6;max-width:62ch;margin-top:8px}
-code{background:rgba(35,64,47,.08);padding:1px 6px;border-radius:6px;font-size:.84em;overflow-wrap:anywhere}
+.sec{margin-top:36px}
+.sec-h{font-size:.8rem;font-weight:700;letter-spacing:.14em;color:var(--soft);margin-bottom:6px}
+.hint{color:var(--soft);font-size:.82rem;line-height:1.7;max-width:60ch;margin-top:8px}
+code{background:var(--hover);padding:1px 6px;border-radius:5px;font-size:.84em;overflow-wrap:anywhere}
 
 /* ---- 映像 ---- */
-.stage{position:relative;background:var(--burrow);border-radius:20px;overflow:hidden;aspect-ratio:16/9;width:100%;max-height:72vh;margin:0 auto}
+.stage{position:relative;background:var(--stage);border-radius:16px;overflow:hidden;aspect-ratio:16/9;width:100%;max-height:72vh;margin:0 auto}
 .stage video,.stage img,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .stage.teach canvas{cursor:crosshair;touch-action:none}
-.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#C9DBCF;padding:20px}
-.empty svg{width:64px;height:64px;margin:0 auto 10px;display:block;opacity:.85}
-.empty b{display:block;font-size:1.05rem;color:#EEF5EF;font-weight:700}
-.empty span{font-size:.88rem}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#8FA498;padding:20px}
+.empty svg{width:44px;height:44px;margin:0 auto 12px;display:block;opacity:.8}
+.empty b{display:block;font-size:.95rem;color:#DCE7DF;font-weight:500}
+.empty span{font-size:.8rem}
 .live-zone{display:none}
-.stage-btn{position:absolute;top:12px;right:12px;z-index:3;background:rgba(21,36,27,.78);color:#fff;border:0;border-radius:999px;padding:8px 16px;font-weight:700;font-size:.9rem;min-height:40px;backdrop-filter:blur(4px)}
-.stage-btn.on{background:var(--nose-deep)}
-.stage-btn:hover{background:var(--ink);color:#fff}.stage-btn.on:hover{background:#B72750}
+.stage-btn{position:absolute;top:14px;right:14px;z-index:3;background:rgba(14,22,18,.6);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 16px;font-weight:500;font-size:.85rem;min-height:38px;backdrop-filter:blur(8px)}
+.stage-btn.on{background:var(--accent-ink);border-color:var(--accent-ink)}
+.stage-btn:hover{background:rgba(14,22,18,.85);color:#fff}.stage-btn.on:hover{background:#B72750}
 
-/* ---- ボタン ---- */
-button,select,.filebtn{font:inherit;font-weight:700;color:var(--ink)}
-button,.filebtn{border:2px solid var(--ink);background:transparent;padding:8px 18px;border-radius:999px;cursor:pointer;min-height:44px;line-height:1.3}
-button:hover,.filebtn:hover{background:var(--ink);color:#fff}
-.main{background:var(--ink);color:#fff;font-size:1.05rem;padding:11px 28px;display:inline-flex;align-items:center;gap:10px}
-.main:hover{background:#17301F}
-.main.on{background:var(--nose-deep);border-color:var(--nose-deep)}
-.main.on:hover{background:#B72750;border-color:#B72750}
-.main .dotlive{display:none;width:10px;height:10px;border-radius:50%;background:#fff}
+/* ---- ボタン・入力 ---- */
+button,select,.filebtn{font:inherit;font-weight:500;color:var(--ink)}
+button,.filebtn{border:1px solid var(--line);background:transparent;padding:7px 18px;border-radius:999px;cursor:pointer;min-height:42px;line-height:1.3;transition:background .15s,border-color .15s}
+button:hover,.filebtn:hover{background:var(--hover);border-color:var(--soft)}
+.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700;padding:9px 28px;display:inline-flex;align-items:center;gap:10px}
+.main:hover{background:var(--ink);color:var(--bg);opacity:.86;border-color:var(--ink)}
+.main.on{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff}
+.main.on:hover{background:#B72750;border-color:#B72750;opacity:1}
+.main .dotlive{display:none;width:8px;height:8px;border-radius:50%;background:#fff}
 .main.on .dotlive{display:inline-block;animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.25}}
 .filebtn{position:relative;display:inline-flex;align-items:center}
 .filebtn input{position:absolute;opacity:0;width:1px;height:1px}
-.filebtn:focus-within{outline:3px solid var(--nose);outline-offset:2px}
+.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:3px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-select{border:2px solid var(--ink);background:var(--paper);border-radius:14px;padding:9px 14px;min-height:44px;max-width:100%}
-input[type=text]{width:100%;font:inherit;padding:9px 14px;min-height:44px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
-input[type=range]{width:100%;accent-color:var(--nose-deep);height:32px}
+select{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 12px;min-height:42px;max-width:100%}
+select:hover{border-color:var(--soft)}
+input[type=text]{width:100%;font:inherit;padding:8px 12px;min-height:42px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--accent-ink);height:30px}
+button.link{border:0;background:none;min-height:0;padding:0 2px;text-decoration:underline;text-underline-offset:3px;color:var(--ink);display:inline}
+button.link:hover{background:none;color:var(--accent-ink)}
 
 /* ---- 手順（スワイプ）---- */
-.flow:not(.has-swiper) .swiper-slide{margin-bottom:18px}
+.flow:not(.has-swiper) .swiper-slide{margin-bottom:22px}
 .swiper-slide{min-width:0;overflow-x:clip}
 .step-card{padding:4px 4px 2px;min-width:0}
-.flow-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.flow-h h2{font-size:1.05rem;font-weight:700}
-.n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:.82rem;font-weight:700}
-.flow-nav{display:none;align-items:center;justify-content:space-between;gap:8px;margin-top:14px}
+.flow-h{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.flow-h h2{font-size:1.05rem;font-weight:700;letter-spacing:.03em}
+.n{font-size:.75rem;font-weight:500;color:var(--soft);font-variant-numeric:tabular-nums}
+.flow-h .n::after{content:" / 3"}
+.flow-nav{display:none;align-items:center;justify-content:space-between;gap:8px;margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
 .has-swiper .flow-nav{display:flex}
-.flow-nav button{padding:6px 16px;flex:none;white-space:nowrap}
-.is-off{opacity:.35;pointer-events:none}
-.dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.dot{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);background:transparent;color:var(--ink-soft);border-radius:999px;padding:3px 12px 3px 4px;font-size:.85rem;min-height:36px}
-.dot .n{width:20px;height:20px;font-size:.75rem;background:var(--line);color:var(--ink)}
-.dot:hover{background:transparent;color:var(--ink)}
-.dot.done{border-color:var(--ink-soft);color:var(--ink)}
-.dot.done .n{background:var(--ink-soft);color:#fff}
-.dot-active,.dot-active:hover{border-color:var(--ink);background:var(--ink);color:#fff}
-.dot-active .n{background:var(--nose);color:#fff}
-.method-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:4px}
-.method-row select{flex:1 1 260px}
+.flow-nav button{padding:4px 14px;flex:none;white-space:nowrap;min-height:38px;font-size:.85rem}
+.is-off{opacity:.3;pointer-events:none}
+.dots{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.dot{display:inline-flex;align-items:center;border:0;border-radius:8px;background:transparent;color:var(--soft);padding:4px 12px;min-height:38px;font-size:.85rem}
+.dot .n{display:none}
+.dot:hover{background:var(--hover);color:var(--ink)}
+.dot.done{color:var(--ink)}
+.dot-active,.dot-active:hover{background:transparent;color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--accent)}
+.method-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.method-row select{flex:1 1 240px}
 #learnBg{margin-top:12px}
+.ask{margin-top:16px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--accent)}
+.ask p{margin:0 0 6px}.ask .row{margin-top:12px}
 
 /* ---- 詳しい設定（開閉）---- */
 .acc{border-top:1px solid var(--line)}
 .acc:last-of-type{border-bottom:1px solid var(--line)}
-.acc>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;cursor:pointer;font-weight:700;min-height:48px}
+.acc>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;cursor:pointer;font-weight:500;min-height:48px}
 .acc>summary::-webkit-details-marker{display:none}
-.acc>summary small{margin-left:auto;font-weight:500;color:var(--ink-soft);font-size:.82rem;text-align:right;overflow-wrap:anywhere}
-.acc>summary::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--ink-soft);border-bottom:2px solid var(--ink-soft);transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.acc>summary small{margin-left:auto;font-weight:400;color:var(--soft);font-size:.78rem;text-align:right;overflow-wrap:anywhere}
+.acc>summary::after{content:"";flex:none;width:7px;height:7px;border-right:1.5px solid var(--soft);border-bottom:1.5px solid var(--soft);transform:rotate(45deg) translateY(-2px);transition:transform .2s}
 .acc[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
-.acc-body{padding:2px 2px 18px;display:grid;gap:16px}
-.f-label{font-size:.88rem;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;gap:10px}
-.f-label output{font-variant-numeric:tabular-nums;color:var(--ink-soft)}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;align-items:start}
+.acc-body{padding:2px 2px 20px;display:grid;gap:18px}
+.f-label{font-size:.82rem;font-weight:500;color:var(--soft);margin-bottom:6px;display:flex;justify-content:space-between;gap:10px}
+.f-label output{font-variant-numeric:tabular-nums;color:var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;align-items:start}
 .cols select{width:100%}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{position:relative;display:inline-block}
 .chip input{position:absolute;opacity:0}
-.chip span{display:inline-flex;align-items:center;padding:6px 16px;min-height:40px;border-radius:999px;border:2px solid var(--line);font-size:.9rem;cursor:pointer;background:var(--paper)}
-.chip input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff}
-.chip input:focus-visible+span{outline:3px solid var(--nose);outline-offset:2px}
-.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:rgba(35,64,47,.08)}
+.chip span{display:inline-flex;align-items:center;padding:5px 15px;min-height:38px;border-radius:999px;border:1px solid var(--line);font-size:.88rem;cursor:pointer;background:transparent}
+.chip input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:12px;background:var(--hover)}
 .seg label{position:relative}
 .seg input{position:absolute;opacity:0}
-.seg span{display:inline-flex;align-items:center;min-height:38px;padding:4px 16px;border-radius:999px;font-weight:700;font-size:.9rem;cursor:pointer}
-.seg input:checked+span{background:var(--ink);color:#fff}
-.seg input:focus-visible+span{outline:3px solid var(--nose);outline-offset:1px}
-.ask{margin-top:14px;padding:14px 16px;border-radius:16px;background:rgba(255,79,123,.1);border:2px solid var(--nose)}
-.ask p{margin:0 0 6px}.ask .row{margin-top:10px}
-button.link{border:0;background:none;min-height:0;padding:0 2px;text-decoration:underline;color:var(--ink);font-weight:700;cursor:pointer;display:inline}
-button.link:hover{background:none;color:var(--nose-deep)}
-.picked{font-size:.88rem;color:var(--ink);background:rgba(35,64,47,.07);border-radius:12px;padding:10px 14px;line-height:1.55}
-.fname{font-size:.85rem;color:var(--ink-soft);margin-left:8px;overflow-wrap:anywhere}
-.sub{border-radius:12px;background:rgba(35,64,47,.05);padding:2px 14px}
-.sub>summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:.9rem;min-height:44px;display:flex;align-items:center}
-.sub p,.sub li{font-size:.85rem;color:var(--ink-soft);line-height:1.65}
+.seg span{display:inline-flex;align-items:center;min-height:36px;padding:3px 14px;border-radius:9px;font-weight:500;font-size:.86rem;cursor:pointer;color:var(--soft)}
+.seg input:checked+span{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg input:focus-visible+span{outline:2px solid var(--accent);outline-offset:1px}
+.picked{font-size:.84rem;color:var(--ink);background:var(--hover);border-radius:10px;padding:10px 14px;line-height:1.65}
+.fname{font-size:.82rem;color:var(--soft);margin-left:8px;overflow-wrap:anywhere}
+.sub{border-radius:10px;background:var(--hover);padding:2px 14px}
+.sub>summary{cursor:pointer;font-weight:500;padding:10px 0;font-size:.86rem;min-height:44px;display:flex;align-items:center}
+.sub p,.sub li{font-size:.82rem;color:var(--soft);line-height:1.7}
 .sub ul{padding-left:1.2em;margin:4px 0 12px}
 .cmd{display:flex;gap:8px;align-items:center;margin:6px 0 10px}
-.cmd code{flex:1;padding:8px 12px;display:block;white-space:pre-wrap}
-.cmd button{padding:4px 14px;min-height:36px;font-size:.85rem}
+.cmd code{flex:1;padding:8px 12px;display:block;white-space:pre-wrap;background:var(--surface)}
+.cmd button{padding:2px 14px;min-height:34px;font-size:.8rem}
 
-/* ---- 答え（どこにいる？）: ページでいちばん目立つ場所 ---- */
-.answer{background:var(--ink);color:#EEF5EF;border-radius:26px;padding:22px 22px 20px;position:sticky;top:20px}
-.a-state{display:flex;align-items:center;gap:8px;font-size:.88rem;color:#B9D0BF;min-height:1.6em}
-.a-state::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#6E8A78}
-.answer.live .a-state::before{background:var(--nose);animation:pulse 1.4s ease-in-out infinite}
-.a-line{font-size:1.75rem;font-weight:900;line-height:1.35;margin:8px 0 14px;overflow-wrap:anywhere}
-.a-line{text-wrap:balance}
+/* ---- 答え（どこにいる？）---- */
+.answer{position:sticky;top:26px;padding:0}
+.a-state{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--soft);min-height:1.6em;letter-spacing:.04em}
+.a-state::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--line)}
+.answer.live .a-state::before{background:var(--accent);animation:pulse 1.4s ease-in-out infinite}
+.a-line{font-size:2.05rem;font-weight:700;line-height:1.38;margin:10px 0 20px;overflow-wrap:anywhere;letter-spacing:.01em;text-wrap:balance}
 .a-line span{display:inline-block}
-.a-line small{display:block;font-size:.85rem;font-weight:500;color:#B9D0BF;margin-top:4px;line-height:1.5}
-.a-map canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:16px;background:var(--hay)}
-.a-agree{margin-top:12px;font-size:.9rem;color:#DCE9DF;min-height:1.4em}
+.a-line small{display:block;font-size:.8rem;font-weight:400;color:var(--soft);margin-top:8px;line-height:1.6;letter-spacing:.03em}
+.a-map canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:var(--map-floor)}
+.a-agree{margin-top:14px;font-size:.84rem;color:var(--ink);min-height:1.4em}
 .a-methods{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.a-methods li{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border-radius:999px;padding:3px 12px 3px 8px;font-size:.8rem}
-.a-methods i{width:10px;height:10px;border-radius:50%;display:inline-block}
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.18)}
-.facts dt{font-size:.75rem;color:#B9D0BF}
-.facts dd{margin:0;font-size:1.02rem;font-weight:700;font-variant-numeric:tabular-nums}
-.a-sum{margin-top:14px;font-size:.85rem;color:#DCE9DF;line-height:1.6}
+.a-methods li{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:1px 11px 1px 8px;font-size:.75rem;color:var(--soft)}
+.a-methods i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.facts dt{font-size:.7rem;color:var(--soft);letter-spacing:.06em}
+.facts dd{margin:0;font-size:.98rem;font-weight:500;font-variant-numeric:tabular-nums}
+.a-sum{margin-top:16px;font-size:.8rem;color:var(--soft);line-height:1.7}
 .a-agree:empty,.a-methods:empty,.a-sum:empty{display:none}
-.answer .engine{margin-top:8px;font-size:.78rem;color:#9DB8A6;overflow-wrap:anywhere;min-height:1.2em}
+.answer .engine{margin-top:10px;font-size:.72rem;color:var(--soft);overflow-wrap:anywhere;min-height:1.2em}
 
 /* ---- 結果と記録 ---- */
-.results{margin-top:34px;border-top:1px solid var(--line);padding-top:22px}
+.results{margin-top:64px;padding-top:28px;border-top:1px solid var(--line)}
 .res-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.res-head h2{font-size:1.2rem;font-weight:900}
-.res-lead{font-size:1.2rem;font-weight:700;line-height:1.5;margin:10px 0 18px;max-width:40ch;text-wrap:balance}
-.res-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;align-items:start}
-.res-map canvas{width:100%;height:auto;border-radius:16px;display:block;background:var(--burrow)}
-.sum{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:.9rem}
-.sum dt{color:var(--ink-soft)} .sum dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
-.zone-table{width:100%;border-collapse:separate;border-spacing:4px;margin-top:14px;table-layout:fixed}
-.zone-table td{border-radius:10px;padding:8px 4px;text-align:center;font-size:.8rem;line-height:1.3}
-.zone-table td span{display:block;color:var(--ink-soft)} .zone-table td b{font-variant-numeric:tabular-nums}
-.results h3{font-size:.98rem;font-weight:700;margin:22px 0 8px}
+.res-head h2{font-size:.8rem;font-weight:700;letter-spacing:.14em;color:var(--soft)}
+.res-lead{font-size:1.5rem;font-weight:700;line-height:1.5;margin:10px 0 24px;max-width:36ch;text-wrap:balance}
+.res-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px;align-items:start}
+.res-map canvas{width:100%;height:auto;border-radius:12px;display:block;background:var(--stage)}
+.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;font-size:.86rem}
+.sum dt{color:var(--soft)} .sum dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.zone-table{width:100%;border-collapse:separate;border-spacing:3px;margin-top:18px;table-layout:fixed}
+.zone-table td{border-radius:8px;padding:8px 4px;text-align:center;font-size:.75rem;line-height:1.3;color:var(--ink)}
+.zone-table td.hot,.zone-table td.hot span{color:#0C130F}
+.zone-table td span{display:block;color:var(--soft)} .zone-table td b{font-variant-numeric:tabular-nums}
+.results h3{font-size:.8rem;font-weight:700;letter-spacing:.1em;color:var(--soft);margin:30px 0 10px}
 .tablewrap{overflow-x:auto}
-.mtable{border-collapse:collapse;font-size:.82rem;min-width:640px;width:100%}
-.mtable th,.mtable td{padding:7px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-.mtable th{color:var(--ink-soft);font-weight:700}
-.mtable tr.fused td{font-weight:700;background:rgba(255,79,123,.12)}
-.res-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.mtable{border-collapse:collapse;font-size:.8rem;min-width:640px;width:100%}
+.mtable th,.mtable td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.mtable th{color:var(--soft);font-weight:500}
+.mtable tr.fused td{font-weight:700;background:var(--hover)}
+.res-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
 
 /* ---- うまくいかないとき ---- */
-.help{margin-top:30px;border-top:1px solid var(--line);padding-top:6px}
-.help>summary{cursor:pointer;font-weight:700;padding:14px 0;min-height:48px;display:flex;align-items:center}
-.help ul{padding-left:1.2em;max-width:76ch;display:grid;gap:8px;font-size:.9rem;margin-bottom:12px}
+.help{margin-top:40px;border-top:1px solid var(--line)}
+.help>summary{cursor:pointer;font-weight:500;padding:16px 0;min-height:52px;display:flex;align-items:center;color:var(--soft);font-size:.9rem}
+.help ul{padding-left:1.2em;max-width:76ch;display:grid;gap:10px;font-size:.86rem;color:var(--soft);margin-bottom:14px}
+.help b{color:var(--ink)}
 
 /* ---- 画面が狭いとき ---- */
 @media (max-width:980px){
-  .board{grid-template-columns:minmax(0,1fr);gap:20px}
+  .board{grid-template-columns:minmax(0,1fr);gap:28px}
   .watch{display:contents}
-  .stage{order:1}.answer{order:2;position:static}.ops{order:3}.tune{order:4}
-  .res-grid{grid-template-columns:minmax(0,1fr)}
+  .stage{order:1}.answer{order:2;position:static}.ops{order:3;margin-top:0}.tune{order:4;margin-top:0}
+  .res-grid{grid-template-columns:minmax(0,1fr);gap:28px}
 }
 @media (max-width:640px){
-  .app{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
-  .top h1{font-size:1.2rem}.mark{width:40px;height:40px}.lead{font-size:.85rem}
-  .stage{border-radius:16px}
-  .stage.live{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:5;box-shadow:0 8px 22px rgba(21,36,27,.3)}
-  .stage.live .live-zone{display:block;position:absolute;left:10px;bottom:10px;z-index:2;pointer-events:none;background:rgba(21,36,27,.8);color:#fff;font-weight:700;font-size:.9rem;padding:4px 12px;border-radius:999px}
+  .app{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+  .top{margin-bottom:20px}
+  .stage{border-radius:14px}
+  .stage.live{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:5;box-shadow:0 10px 26px rgba(0,0,0,.28)}
+  .stage.live .live-zone{display:block;position:absolute;left:10px;bottom:10px;z-index:2;pointer-events:none;background:rgba(14,22,18,.72);color:#fff;font-weight:500;font-size:.85rem;padding:3px 12px;border-radius:999px}
   .live-zone:empty{display:none!important}
   .stage:not(.live){aspect-ratio:16/8}
-  .empty svg{width:48px;height:48px}.empty b{font-size:.95rem}.empty span{font-size:.8rem}
-  .a-line{font-size:1.45rem}
-  .answer{border-radius:22px;padding:18px}
+  .empty svg{width:34px;height:34px;margin-bottom:6px}.empty b{font-size:.88rem}.empty span{font-size:.75rem}
+  .a-line{font-size:1.6rem;margin-bottom:16px}
   .step-card .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .step-card .row .main{grid-column:1/-1;justify-content:center}
-  .step-card .filebtn{justify-content:center;white-space:nowrap;padding:8px 6px}
+  .step-card .filebtn{justify-content:center;white-space:nowrap;padding:7px 6px}
   .method-row{display:grid;grid-template-columns:minmax(0,1fr)}
-  .method-row select{width:100%}
-  .method-row .main{justify-content:center}
-  .flow-nav button{min-height:44px}
-  .dot:not(.dot-active) .lb{display:none}.dot:not(.dot-active){padding-right:4px;gap:0}
+  .method-row select{width:100%}.method-row .main{justify-content:center}
   .cols{grid-template-columns:1fr}
-  .res-lead{font-size:1.05rem}
+  .res-lead{font-size:1.2rem}
+  .sec{margin-top:28px}
 }
 @media (max-height:520px) and (orientation:landscape){
-  .board{grid-template-columns:minmax(0,1fr) 300px}.watch{display:block}.answer{position:static;order:0}.stage{max-height:calc(100vh - 36px)}
+  .board{grid-template-columns:minmax(0,1fr) 300px;gap:24px}.watch{display:block}.answer{position:static;order:0}.stage{max-height:calc(100vh - 36px)}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -216,17 +222,14 @@ button.link:hover{background:none;color:var(--nose-deep)}
 <div class="app">
   <header class="top">
     <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
-      <rect width="48" height="48" rx="14" fill="#23402F"/>
-      <ellipse cx="18" cy="14" rx="4" ry="10" fill="#FF4F7B" transform="rotate(-8 18 14)"/>
-      <ellipse cx="30" cy="14" rx="4" ry="10" fill="#FF4F7B" transform="rotate(8 30 14)"/>
-      <circle cx="24" cy="30" r="11" fill="#F8FAF7"/>
-      <circle cx="20" cy="29" r="1.6" fill="#23402F"/><circle cx="28" cy="29" r="1.6" fill="#23402F"/>
-      <ellipse cx="24" cy="34" rx="2" ry="1.4" fill="#FF4F7B"/>
+      <rect class="m-bg" width="48" height="48" rx="13"/>
+      <ellipse class="m-ear" cx="18" cy="14" rx="4" ry="10" transform="rotate(-8 18 14)"/>
+      <ellipse class="m-ear" cx="30" cy="14" rx="4" ry="10" transform="rotate(8 30 14)"/>
+      <circle class="m-face" cx="24" cy="30" r="11"/>
+      <circle class="m-eye" cx="20" cy="29" r="1.6"/><circle class="m-eye" cx="28" cy="29" r="1.6"/>
+      <ellipse class="m-ear" cx="24" cy="34" rx="2" ry="1.4"/>
     </svg>
-    <div>
-      <h1>うさぎ位置トラッカー</h1>
-      <p class="lead">写真・動画・カメラの中からうさぎを見つけて、いまどこにいるかを答えます。</p>
-    </div>
+    <h1>うさぎ位置トラッカー</h1>
   </header>
 
   <main class="board">
@@ -252,7 +255,7 @@ button.link:hover{background:none;color:var(--nose-deep)}
                 <label class="filebtn">写真・動画を選ぶ<input type="file" id="file" accept="video/*,image/*"></label>
                 <button type="button" id="stopBtn">映像をはずす</button>
               </div>
-              <p class="hint">カメラは許可を求められます。映像を入れても、検出はまだ始まりません。次の手順で探し方を選んで、「検出開始」を押します。</p>
+              <p class="hint">カメラは許可を求められます。映像を入れても、検出はまだ始まりません。</p>
             </div></div>
             <div class="swiper-slide"><div class="step-card">
               <div class="flow-h"><span class="n">2</span><h2>探し方を選んで、検出する</h2></div>
@@ -283,16 +286,15 @@ button.link:hover{background:none;color:var(--nose-deep)}
               <p class="hint" id="modeHint"></p>
               <div class="ask" id="allAsk" role="group" aria-labelledby="allAskT" hidden>
                 <p id="allAskT"><b>「全部で探す」の設定は、どうしますか？</b></p>
-                <p class="hint">YOLO・RT-DETRのONNXモデルの選び方などです。自動なら、YOLOは26 → 11 → 8の順に試して大きさは端末で決め、RT-DETRはおすすめのモデルを使います（初回は数十MBのダウンロード）。自分で選ぶなら、「YOLO / RT-DETRのモデル」の欄で選んだ方式だけを使います。</p>
+                <p class="hint">YOLO・RT-DETRのONNXモデルの選び方などです。自動なら、YOLOは、うさぎ入り（OIV7）→ 26 → 11 → 8の順に試して大きさは端末で決め、RT-DETRはおすすめのモデルを使います（初回は数十MBのダウンロード）。自分で選ぶなら、「YOLO / RT-DETRのモデル」の欄で選んだ方式だけを使います。</p>
                 <div class="row"><button type="button" class="main" id="askAuto">自動で決める</button><button type="button" id="askManual">自分で選ぶ</button></div>
               </div>
               <p class="hint" id="allChoiceHint" hidden><span id="allChoiceText"></span> <button type="button" class="link" id="askReset">変える</button></p>
               <button type="button" id="learnBg" hidden>いまを背景として覚える</button>
-              <p class="hint">探し方を選んで「検出開始」を押すと、検出が始まります。もう一度押すと止まります。</p>
             </div></div>
             <div class="swiper-slide"><div class="step-card">
               <div class="flow-h"><span class="n">3</span><h2>答えを見る</h2></div>
-              <p class="hint" style="margin-top:0">「どこにいる？」に、うさぎのいる場所が言葉と地図で出ます。映像のピンクの枠が、うさぎです。点線の先は、数秒後にいそうな場所です。見つからないときは、下の「詳しい設定」で見つけやすさを下げるか、探し方を変えてください。</p>
+              <p class="hint" style="margin-top:0">うさぎのいる場所が、言葉と地図で出ます。映像のピンクの枠が、うさぎです。見つからないときは、見つけやすさを下げるか、探し方を変えてください。</p>
             </div></div>
           </div>
         </div>
@@ -376,10 +378,10 @@ button.link:hover{background:none;color:var(--nose-deep)}
                 <p class="f-label" id="verLabel">バージョン</p>
                 <div class="seg" role="radiogroup" aria-labelledby="verLabel" id="verSeg">
                   <label><input type="radio" name="yv" value="auto" checked><span>自動</span></label>
+                  <label><input type="radio" name="yv" value="oiv7"><span>OIV7（うさぎ）</span></label>
                   <label><input type="radio" name="yv" value="26"><span>YOLO26</span></label>
                   <label><input type="radio" name="yv" value="11"><span>YOLO11</span></label>
                   <label><input type="radio" name="yv" value="8"><span>YOLOv8</span></label>
-                  <label><input type="radio" name="yv" value="oiv7"><span>Open Images V7</span></label>
                   <label><input type="radio" name="yv" value="custom"><span>自分のモデル</span></label>
                 </div>
               </div>
@@ -415,7 +417,7 @@ button.link:hover{background:none;color:var(--nose-deep)}
               <div class="cmd"><code id="exportCmd">yolo export model=yolo26n.pt format=onnx opset=18</code><button type="button" id="copyCmd">コピー</button></div>
               <ul>
                 <li>自分で書き出さなくても使えるように、公開されているONNX（YOLOv8: Quazim0t0 と webml、YOLO11: giangndm、YOLO26: besit）を、自動と各バージョンの選択に入れています。</li>
-                <li>Open Images V7 の公式モデルは、n・s・m・l・x の5つ（YOLOv8）。ONNXで公開されているものは見つからなかったので、上のコマンドで書き出して使います（<code>[1, 605, 8400]</code> の形になります）。</li>
+                <li>OIV7（Open Images V7・うさぎ入り）は、<code>imorun/uragikensyutu</code> の Release にある <code>yolov8s-oiv7.onnx</code>・<code>yolov8m-oiv7.onnx</code> を使います（601クラスのうち Rabbit だけを使います）。自分で書き出すときは、上のコマンドです。</li>
                 <li>うさぎ（Rabbit）を含むモデルは、Open Images V7 で学習した <code>yolov8n-oiv7.pt</code>（601クラス）です。書き出して「自分のモデル」で選ぶと、Rabbit だけを自動で使います。</li>
                 <li>FP16のモデルには対応していません。FP32で書き出してください。</li>
               </ul>
@@ -478,10 +480,10 @@ button.link:hover{background:none;color:var(--nose-deep)}
       <li><b>カメラが開かない</b>: https か localhost で開き、ブラウザのカメラ許可を確認してください。</li>
       <li><b>「モデルを読み込めません」と出る</b>: インターネットに接続してください。最初の1回だけ読み込みます。</li>
       <li><b>うさぎが見つからない</b>: 「見つけやすさ」を下げます。「AIで探す」なら、分類（猫・犬・ぬいぐるみなど）を増やすと拾えることがあります。</li>
-      <li><b>Open Images V7（Rabbit入り）</b>: 「YOLOのモデル」で「Open Images V7」を選ぶと、書き出しコマンドが出ます。書き出した .onnx を選ぶと、601クラスの中の Rabbit だけを使います。</li>
+      <li><b>OIV7（うさぎ入り）</b>: 「YOLOのモデル」で「OIV7（うさぎ）」を選ぶか「自動」にすると、601クラスの中の Rabbit だけを使うモデル（s または m）を、GitHubのReleaseから読み込みます。直接読めないときは、GitHub API経由で読み込みます。</li>
       <li><b>RT-DETRでエラーが出る</b>: 「using ceil() … AveragePool」のように、GPU（WebGL）で動かない演算があるときは、自動でWASMなど別の方式に切り替えて、やり直します。</li>
       <li><b>OpenCV.jsが読み込めない</b>: jsDelivr（4.10.0）→ OpenCV公式CDN（4.10.0）の順に、自動で切り替えます。</li>
-      <li><b>YOLOのバージョン</b>: 「自動」は、YOLO26 → YOLO11 → YOLOv8 の順に、読み込めたものを使います。大きさは、この端末の性能（WebGPU・コア数・メモリ・スマホかどうか）で決め、遅いときは小さいものに切り替えます。選んだモデルは「YOLOのモデル」の欄に出ます。</li>
+      <li><b>YOLOのバージョン</b>: 「自動」は、OIV7（うさぎ入り）→ YOLO26 → YOLO11 → YOLOv8 の順に、読み込めたものを使います。大きさは、この端末の性能（WebGPU・コア数・メモリ・スマホかどうか）で決め、遅いときは小さいものに切り替えます。選んだモデルは「YOLOのモデル」の欄に出ます。</li>
       <li><b>柵で隠れてしまう</b>: 「動きで探す」か「色で探す」にするか、追跡（ByteTrack / BoT-SORT）を使うと、隠れている間も位置を予測して追います（点線の枠）。</li>
       <li><b>写真で「動きで探す」が反応しない</b>: 動きがない写真では使えません。「AIで探す」か「色で探す」にしてください。</li>
       <li><b>「色で探す」の使い方</b>: 映像（写真）の上を指やマウスでなぞって、うさぎを四角で囲みます。その色を覚えて探します。ダブルクリックで覚えた色を消せます。</li>
@@ -593,9 +595,40 @@ const loadScript = url => new Promise((res, rej) => {
   el.onload = res; el.onerror = () => rej(new Error('読み込めません: ' + url));
   document.head.appendChild(el);
 });
+// COCO-SSD の後処理を自前でやる。ライブラリの detect() は、GPU→CPUの同期読み出し（dataSync）と tf.nonMaxSuppression（UIが止まる）を使い、
+// 毎回CPUに切り替えるため。ここでは、非同期の data() で読み出し、重なりの整理（NMS）はJavaScriptで行う。モデルの形が想定と違うときは、元の detect() に戻す。
+const COCO91 = (() => { const n = { 1: 'person', 2: 'bicycle', 3: 'car', 4: 'motorcycle', 5: 'airplane', 6: 'bus', 7: 'train', 8: 'truck', 9: 'boat', 10: 'traffic light', 11: 'fire hydrant', 13: 'stop sign', 14: 'parking meter', 15: 'bench', 16: 'bird', 17: 'cat', 18: 'dog', 19: 'horse', 20: 'sheep', 21: 'cow', 22: 'elephant', 23: 'bear', 24: 'zebra', 25: 'giraffe', 27: 'backpack', 28: 'umbrella', 31: 'handbag', 32: 'tie', 33: 'suitcase', 34: 'frisbee', 35: 'skis', 36: 'snowboard', 37: 'sports ball', 38: 'kite', 39: 'baseball bat', 40: 'baseball glove', 41: 'skateboard', 42: 'surfboard', 43: 'tennis racket', 44: 'bottle', 46: 'wine glass', 47: 'cup', 48: 'fork', 49: 'knife', 50: 'spoon', 51: 'bowl', 52: 'banana', 53: 'apple', 54: 'sandwich', 55: 'orange', 56: 'broccoli', 57: 'carrot', 58: 'hot dog', 59: 'pizza', 60: 'donut', 61: 'cake', 62: 'chair', 63: 'couch', 64: 'potted plant', 65: 'bed', 67: 'dining table', 70: 'toilet', 72: 'tv', 73: 'laptop', 74: 'mouse', 75: 'remote', 76: 'keyboard', 77: 'cell phone', 78: 'microwave', 79: 'oven', 80: 'toaster', 81: 'sink', 82: 'refrigerator', 84: 'book', 85: 'clock', 86: 'vase', 87: 'scissors', 88: 'teddy bear', 89: 'hair drier', 90: 'toothbrush' }; const a = new Array(91).fill(''); for (const k in n) a[k] = n[k]; return a; })();
+async function cocoDetect(od, img, maxN, minScore, labels) {
+  try {
+    const net = od && od.model;
+    if (!net || typeof net.executeAsync !== 'function') return await od.detect(img, maxN, minScore);
+    const batched = tf.tidy(() => (img instanceof tf.Tensor ? img : tf.browser.fromPixels(img)).expandDims(0));
+    const H = batched.shape[1], W = batched.shape[2];
+    let out; try { out = await net.executeAsync(batched); } finally { batched.dispose(); }
+    const list = Array.isArray(out) ? out : [out];
+    const bT = list.find(t => t.shape.length === 4 || t.shape[t.shape.length - 1] === 4), sT = list.find(t => t !== bT);
+    if (!bT || !sT || sT.shape.length !== 3) { tf.dispose(list); return await od.detect(img, maxN, minScore); }
+    const [sc, bx] = await Promise.all([sT.data(), bT.data()]); // 非同期の読み出し
+    const N = sT.shape[1], C = sT.shape[2]; tf.dispose(list);
+    const cand = [];
+    for (let i = 0; i < N; i++) { let mx = -1, k = -1; for (let j = 0; j < C; j++) { const v = sc[i * C + j]; if (v > mx) { mx = v; k = j; } } if (mx >= minScore) cand.push({ i, s: mx, c: k }); }
+    cand.sort((a, b) => b.s - a.s);
+    const iou = (a, b) => { const w = Math.min(a[3], b[3]) - Math.max(a[1], b[1]), h = Math.min(a[2], b[2]) - Math.max(a[0], b[0]); if (w <= 0 || h <= 0) return 0; const u = w * h; return u / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - u); };
+    const keep = [];
+    for (const c of cand) {
+      if (keep.length >= maxN) break;
+      const o = c.i * 4, b = [bx[o], bx[o + 1], bx[o + 2], bx[o + 3]]; // 上, 左, 下, 右（0〜1）
+      if (keep.every(k => iou(b, k.b) < 0.5)) keep.push({ ...c, b });
+    }
+    return keep.map(k => { const y1 = Math.max(0, k.b[0]) * H, x1 = Math.max(0, k.b[1]) * W, y2 = Math.min(1, k.b[2]) * H, x2 = Math.min(1, k.b[3]) * W;
+      return { bbox: [x1, y1, x2 - x1, y2 - y1], class: labels[k.c + 1] || ('class ' + (k.c + 1)), score: k.s }; });
+  } catch (e) { console.warn('COCO-SSDの後処理を、元の方法に戻します', e); return od.detect(img, maxN, minScore); }
+}
 const workerSource = () => `
 const URLS = ${JSON.stringify(URLS)};
 ${pickBackend.toString()}
+const LABELS = ${JSON.stringify(COCO91)};
+${cocoDetect.toString()}
 let model = null;
 self.onmessage = async e => {
   const m = e.data;
@@ -609,7 +642,7 @@ self.onmessage = async e => {
   } else if (m.type === 'detect') {
     const t = performance.now();
     try {
-      const preds = await model.detect(m.bitmap, 10, m.score);
+      const preds = await cocoDetect(model, m.bitmap, 10, m.score, LABELS);
       postMessage({ type: 'result', id: m.id, ms: performance.now() - t,
         preds: preds.map(p => ({ class: p.class, score: p.score, bbox: p.bbox })) });
     } catch (err) { postMessage({ type: 'result', id: m.id, error: String((err && err.message) || err) }); }
@@ -688,7 +721,7 @@ async function aiDetect(vw, vh) {
     });
   } else {
     const t = performance.now();
-    res = { preds: await AI.model.detect(dc, 10, score), ms: performance.now() - t };
+    res = { preds: await cocoDetect(AI.model, dc, 10, score, COCO91), ms: performance.now() - t };
   }
   AI.ms = AI.ms ? AI.ms * 0.7 + res.ms * 0.3 : res.ms;
   updateEngineInfo();
@@ -1091,11 +1124,21 @@ function loadScriptOnce(url, cors) {
     document.head.appendChild(el);
   });
 }
-async function cvReadyWait(ms) { // cv が Promise のとき・あとから準備できるとき・すぐ使えるとき、の3通りに対応
-  const t0 = performance.now();
-  if (window.cv && typeof window.cv.then === 'function') { try { window.cv = await window.cv; } catch (e) {} }
-  while (!cvReady() && performance.now() - t0 < ms) await sleep(100);
-  return cvReady();
+function cvReadyWait(ms) { // cv が Promise風・あとから準備できる・すぐ使える、のどれでも待つ。cv を await しない（Moduleがthenableだと、awaitが終わらずタブが固まる）
+  return new Promise(resolve => {
+    const t0 = performance.now(); let hooked = false;
+    const tick = () => {
+      const c = window.cv;
+      if (c && !hooked && typeof c.then === 'function') {
+        hooked = true;
+        try { c.then(m => { if (m && m !== window.cv) { try { window.cv = m; } catch (e) {} } }); } catch (e) {} // 値を返さない（返すと、また待ちに入る）
+      }
+      if (cvReady()) return resolve(true);
+      if (performance.now() - t0 > ms) return resolve(false);
+      setTimeout(tick, 100);
+    };
+    tick();
+  });
 }
 function loadCV() {
   if (cvReady()) return Promise.resolve();
@@ -1630,14 +1673,17 @@ const OIV7_KEY = { 7: 'Animal', 96: 'Cat', 160: 'Dog', 235: 'Hamster', 246: 'Hed
 //   公式の Hugging Face（Ultralytics）には .pt だけで ONNX がないため、公開されている ONNX を使う
 //   Open Images V7（Rabbit入り）は、ONNXが見つからなかったので「自分のモデル」で指定する
 const HF = 'https://huggingface.co/';
-const YV = { // srcs(大きさ) = [[リポジトリ, ファイル], …]（先に書いたものから試す）
-  '26': { name: 'YOLO26', sizes: { n: null, s: null, m: null }, srcs: z => [['besit/yolo-onnx', `yolo26${z}.onnx`]] },
-  '11': { name: 'YOLO11', sizes: { n: 10.7, s: 38, m: 80.6 }, srcs: z => [['giangndm/yolo11-onnx', `yolo11${z}_640.onnx`]] },
-  '8': { name: 'YOLOv8', sizes: { n: 12.8, m: 104 }, srcs: z => z === 'n' ? [['Quazim0t0/yolov8-onnx', 'yolov8n.onnx'], ['webml/yolov8n', 'onnx/yolov8n.onnx']] : [['Quazim0t0/yolov8-onnx', `yolov8${z}.onnx`]] }
+const GH_REL = 'https://github.com/imorun/uragikensyutu/releases/download/1/'; // Open Images V7（Rabbit入り）のONNX（s と m）
+const hfu = (repo, file) => [{ url: HF + repo + '/resolve/main/' + file, src: repo }];
+const YV = { // urls(大きさ) = [{url, src}]（先に書いたものから試す）
+  'oiv7': { name: 'YOLOv8', suffix: '-oiv7', rabbit: true, sizes: { s: null, m: null }, urls: z => [{ url: GH_REL + `yolov8${z}-oiv7.onnx`, src: 'imorun/uragikensyutu（Release）' }] },
+  '26': { name: 'YOLO26', sizes: { n: null, s: null, m: null }, urls: z => hfu('besit/yolo-onnx', `yolo26${z}.onnx`) },
+  '11': { name: 'YOLO11', sizes: { n: 10.7, s: 38, m: 80.6 }, urls: z => hfu('giangndm/yolo11-onnx', `yolo11${z}_640.onnx`) },
+  '8': { name: 'YOLOv8', sizes: { n: 12.8, m: 104 }, urls: z => z === 'n' ? [...hfu('Quazim0t0/yolov8-onnx', 'yolov8n.onnx'), ...hfu('webml/yolov8n', 'onnx/yolov8n.onnx')] : hfu('Quazim0t0/yolov8-onnx', `yolov8${z}.onnx`) }
 };
 const radio = name => (document.querySelector(`input[name=${name}]:checked`) || {}).value;
 const setRadio = (name, v) => { const el = document.querySelector(`input[name=${name}][value="${v}"]`); if (el) { el.checked = true; } };
-const yoloCustom = () => ['custom', 'oiv7'].includes(radio('yv') || 'auto');
+const yoloCustom = () => (radio('yv') || 'auto') === 'custom';
 function deviceTier() { // この端末に合う大きさ: スマホ・弱い端末は n、ふつうのPCは s、強いPCは m
   const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4, gpu = !!navigator.gpu;
   const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 700);
@@ -1649,13 +1695,13 @@ function deviceTier() { // この端末に合う大きさ: スマホ・弱い端
 function yoloChoice(v, size) { // 指定の大きさが無いバージョン（v8のsなど）は、近い大きさにする。置き場所が複数あれば、全部を候補にする
   const d = YV[v], order = ['n', 's', 'm'], i = order.indexOf(size);
   const z = [...order.slice(0, i + 1).reverse(), ...order.slice(i + 1)].find(k => k in d.sizes);
-  return d.srcs(z).map(([repo, file]) => ({ ver: v, size: z, url: HF + repo + '/resolve/main/' + file, label: d.name + z, mb: d.sizes[z], src: repo }));
+  return d.urls(z).map(u => ({ ver: v, size: z, url: u.url, label: d.name + z + (d.suffix || ''), mb: d.sizes[z], src: u.src, rabbit: !!d.rabbit }));
 }
 function yoloPlan() { // 使うモデルの候補を、試す順に並べる。自分のモデル・Open Images V7 のときは null
   if (yoloCustom()) return null;
   const ver = radio('yv') || 'auto';
   const t = deviceTier(), want = radio('ysz') || 'auto', size = ONNX.yolo.forceSize || (want === 'auto' ? t.size : want);
-  const vers = ver === 'auto' ? ['26', '11', '8'] : [ver];
+  const vers = ver === 'auto' ? ['oiv7', '26', '11', '8'] : [ver]; // 自動: うさぎ入り(OIV7) → 26 → 11 → 8
   return { ver, size, auto: ver === 'auto', autoSize: want === 'auto' && !ONNX.yolo.forceSize, why: t.why, list: vers.flatMap(v => yoloChoice(v, size)) };
 }
 const RT_REC = [
@@ -1692,12 +1738,11 @@ function updatePicked(fam) {
   }
   const plan = yoloPlan(), el = $('yoloPicked'), ver = radio('yv') || 'auto', t = deviceTier();
   const szWant = radio('ysz') || 'auto', size = szWant === 'auto' ? t.size : szWant;
-  const cmdModel = ver === 'oiv7' ? `yolov8${size === 'm' ? 'm' : size}-oiv7` : (plan ? plan.list[0].label : 'YOLO26' + size).toLowerCase();
+  const cmdModel = (plan ? plan.list[0].label : 'YOLO26' + size).toLowerCase();
   $('exportCmd').textContent = `yolo export model=${cmdModel}.pt format=onnx opset=18`;
-  if (ver === 'oiv7') { el.textContent = 'Open Images V7（601クラス）。Rabbit（うさぎ）だけを自動で使います。ONNXで公開されているものは見つからなかったので、公式の重み（yolov8n / s / m-oiv7.pt）を、下のコマンドでONNXに書き出して、ファイルかURLで指定してください。'; $('sumYolo').textContent = 'Open Images V7'; return; }
   if (!plan) { el.textContent = '自分のモデルを使います。下で、ファイルかURLを指定してください。'; $('sumYolo').textContent = s.fname || s.url || '未指定'; return; }
   const used = s.picked && s.sess && s.skey === onnxWant('yolo');
-  el.textContent = used ? `使っているモデル: ${s.picked.label}（${s.picked.src}・${mb(s.picked)}）${plan.autoSize ? ' ／ ' + plan.why + ' → 大きさ ' + plan.size : ''}`
+  el.textContent = used ? `使っているモデル: ${s.picked.label}（${s.picked.src}・${mb(s.picked)}）${s.picked.rabbit ? ' ／ Rabbit（うさぎ）の分類あり' : ''}${plan.autoSize ? ' ／ ' + plan.why + ' → 大きさ ' + plan.size : ''}`
     : plan.auto ? `自動: ${[...new Set(plan.list.map(c => c.label))].join(' → ')} の順に試します（${plan.why} → 大きさ ${plan.size}）`
     : `${plan.list[0].label}（${plan.list[0].src}・${mb(plan.list[0])}）を使います${plan.autoSize ? '（' + plan.why + ' → 大きさ ' + plan.size + '）' : ''}`;
   $('sumYolo').textContent = used ? s.picked.label : (plan.auto ? '自動' : plan.list[0].label);
@@ -1742,10 +1787,24 @@ $('yoloSize').addEventListener('change', () => reanalyze());
 
 // ---- モデルのダウンロード（進み具合つき）と、読み込み済みの記憶 ----
 const MODEL_CACHE = new Map();
+async function fetchRaw(url) { // まず直接。GitHubのReleaseで失敗したら、API（CORS対応）でファイルを取得する
+  try { const r = await fetch(url); if (r.ok) return r; throw new Error('HTTP ' + r.status); }
+  catch (e) {
+    const m = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/releases\/download\/([^/]+)\/(.+)$/.exec(url);
+    if (!m) throw e;
+    const [, o, rp, tag, name] = m;
+    const rel = await fetch(`https://api.github.com/repos/${o}/${rp}/releases/tags/${tag}`);
+    if (!rel.ok) throw new Error('GitHub API ' + rel.status);
+    const a = ((await rel.json()).assets || []).find(x => x.name === decodeURIComponent(name));
+    if (!a) throw new Error('Releaseにファイルがありません: ' + name);
+    const res = await fetch(a.url, { headers: { Accept: 'application/octet-stream' } });
+    if (!res.ok) throw new Error('GitHub API ' + res.status);
+    return res;
+  }
+}
 async function fetchModel(url, label) {
   if (MODEL_CACHE.has(url)) return MODEL_CACHE.get(url);
-  let r; try { r = await fetch(url); } catch (e) { throw new Error('ダウンロードできません（URL・ネット接続を確認してください）'); }
-  if (!r.ok) throw new Error('ダウンロードできません（' + r.status + '）');
+  let r; try { r = await fetchRaw(url); } catch (e) { throw new Error('ダウンロードできません（' + (e && e.message ? e.message : 'URL・ネット接続を確認してください') + '）'); }
   const total = +r.headers.get('content-length') || 0; let buf;
   if (r.body && r.body.getReader && total) {
     const rd = r.body.getReader(), parts = []; let got = 0;
@@ -1983,6 +2042,7 @@ function allStatus(m) {
   if (m === 'cv') {
     if (cvReady()) return { ok: true };
     if (!navigator.onLine) return { ok: false, state: 'skip', why: 'オフラインのため使えません' };
+    if (allChoice !== 'auto') return { ok: false, state: 'skip', why: 'OpenCV.jsは重いので、「OpenCVで探す」を選ぶか、設定を「自動で決める」にすると加わります' };
     return need(() => cvReady(), () => loadCV(), 'OpenCV.js');
   }
   if (m === 'bg') return still && !bgModel ? { ok: false, state: 'skip', why: '写真では、先に背景の写真を覚えさせてください' } : { ok: true };
@@ -2142,13 +2202,14 @@ function refreshAnswer() {
 }
 function renderResults() {
   const S = summarize(), dl = $('resSummary'), zt = $('zoneTable');
+  document.querySelector('.res-grid').hidden = !S; document.querySelector('.res-actions').hidden = !S;
   $('resLead').textContent = S ? `${S.samples > 1 ? 'このあいだ、うさぎは主に' : 'うさぎは'}「${ZN[argmax(S.zonePercent)]}」にいました${S.samples > 1 ? `（${Math.round(Math.max(...S.zonePercent) * 100)}%）` : ''}。` : 'まだ記録がありません。検出を始めると、ここにまとめが出ます。';
   renderHeat($('heat'), false);
   if (!S) { dl.innerHTML = '<dt>記録</dt><dd>まだありません</dd>'; zt.innerHTML = ''; }
   else {
     dl.innerHTML = summaryRows(S).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
     const mx = Math.max(...S.zonePercent, 1e-9); let h = '';
-    for (let r = 0; r < 3; r++) { h += '<tr>'; for (let c = 0; c < 3; c++) { const v = S.zonePercent[r * 3 + c]; h += `<td style="background:rgba(255,79,123,${(0.08 + 0.7 * v / mx).toFixed(2)})"><span>${ZN[r * 3 + c]}</span><b>${f2(v * 100, 0)}%</b></td>`; } h += '</tr>'; }
+    for (let r = 0; r < 3; r++) { h += '<tr>'; for (let c = 0; c < 3; c++) { const v = S.zonePercent[r * 3 + c]; h += `<td class="${v / mx > 0.6 ? 'hot' : ''}" style="background:rgba(255,79,123,${(0.08 + 0.7 * v / mx).toFixed(2)})"><span>${ZN[r * 3 + c]}</span><b>${f2(v * 100, 0)}%</b></td>`; } h += '</tr>'; }
     zt.innerHTML = h;
   }
   const box = $('methodTableBox'); box.hidden = !allInfo;
@@ -2334,23 +2395,26 @@ function showAnswerIdle() {
   $('agree').textContent = ''; $('ansMethods').innerHTML = ''; $('ansSum').textContent = '';
   drawMap();
 }
+let MAPC = null;
+const readMapColors = () => { const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim(); return { floor: g('--map-floor'), grid: g('--map-grid'), label: g('--map-label'), cell: g('--map-cell'), line: g('--map-line') }; };
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { MAPC = null; drawMap(); });
 function drawMap() {
-  const W = mapCv.width, H = mapCv.height;
+  const C = MAPC || (MAPC = readMapColors()), W = mapCv.width, H = mapCv.height;
   mctx.clearRect(0, 0, W, H);
-  mctx.fillStyle = '#EADFB9'; mctx.fillRect(0, 0, W, H); // 牧草の色の床
+  mctx.fillStyle = C.floor; mctx.fillRect(0, 0, W, H);
   const cur = trail.length && lost <= 3 ? trail[trail.length - 1] : null;
-  if (cur) { const c = Math.min(2, Math.floor(cur.cx * 3)), r = Math.min(2, Math.floor(cur.cy * 3)); mctx.fillStyle = 'rgba(255,79,123,.2)'; mctx.fillRect(c * W / 3, r * H / 3, W / 3, H / 3); }
-  mctx.strokeStyle = 'rgba(35,64,47,.28)'; mctx.lineWidth = 2;
+  if (cur) { const c = Math.min(2, Math.floor(cur.cx * 3)), r = Math.min(2, Math.floor(cur.cy * 3)); mctx.fillStyle = C.cell; mctx.fillRect(c * W / 3, r * H / 3, W / 3, H / 3); }
+  mctx.strokeStyle = C.grid; mctx.lineWidth = 2;
   for (let i = 1; i < 3; i++) {
     mctx.beginPath(); mctx.moveTo(W * i / 3, 0); mctx.lineTo(W * i / 3, H); mctx.stroke();
     mctx.beginPath(); mctx.moveTo(0, H * i / 3); mctx.lineTo(W, H * i / 3); mctx.stroke();
   }
-  mctx.font = '700 22px sans-serif'; mctx.fillStyle = 'rgba(35,64,47,.5)';
+  mctx.font = '500 22px sans-serif'; mctx.fillStyle = C.label;
   ZN.forEach((z, i) => mctx.fillText(z, (i % 3) * W / 3 + 12, Math.floor(i / 3) * H / 3 + 30));
   if (trail.length) {
     const p = trail[trail.length - 1];
     if (pred) {
-      mctx.setLineDash([10, 10]); mctx.strokeStyle = MOSS; mctx.lineWidth = 4;
+      mctx.setLineDash([10, 10]); mctx.strokeStyle = C.line; mctx.lineWidth = 4;
       mctx.beginPath(); mctx.moveTo(p.cx * W, p.cy * H); mctx.lineTo(pred.cx * W, pred.cy * H); mctx.stroke(); mctx.setLineDash([]);
       rabbit(pred.cx * W, pred.cy * H, 1.25, 0.35);
     }
